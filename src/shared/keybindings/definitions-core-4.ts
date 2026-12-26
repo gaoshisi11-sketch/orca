@@ -57,6 +57,15 @@ export const KEYBINDING_DEFINITION_CORE_4: readonly KeybindingDefinition[] = [
     defaultBindings: platformBindings(['Mod+F'])
   },
   {
+    id: 'chat.openForkParent',
+    title: 'Go to parent chat',
+    group: 'Chat',
+    scope: 'chat',
+    runsInChatPrompt: true,
+    searchKeywords: ['shortcut', 'chat', 'fork', 'parent', 'source', 'original', 'jump'],
+    defaultBindings: platformBindings(['Mod+Alt+ArrowUp'])
+  },
+  {
     id: 'terminal.toggleNativeChat',
     title: 'Switch between Chat UI and terminal',
     group: 'Chat',

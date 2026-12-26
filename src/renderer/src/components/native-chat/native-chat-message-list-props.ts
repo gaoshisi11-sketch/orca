@@ -38,6 +38,8 @@ export type NativeChatMessageListProps = {
   subagentView?: NativeChatSubagentView
   /** User messages older than the loaded window, from the host's outline. */
   railOutline?: readonly NativeChatRailOutlineEntry[] | null
+  /** True when this session was forked from another chat, so the rail can distinguish parent vs fork turns. */
+  isForkedChat?: boolean
   isVisible?: boolean
   isWorking: boolean
   queueSendsNext?: boolean

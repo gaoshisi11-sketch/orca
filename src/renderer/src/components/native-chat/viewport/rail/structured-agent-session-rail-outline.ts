@@ -74,7 +74,15 @@ export function selectStructuredRailOutline(
             hasImages: entry.imageCount > 0,
             timestamp: entry.timestamp ?? null,
             reply: entry.reply,
-            turnKey: entry.turnKey
+            turnKey: entry.turnKey,
+            ...(outline.forkBoundarySequence !== undefined
+              ? {
+                  forkSegment:
+                    entry.sequence <= outline.forkBoundarySequence
+                      ? ('parent' as const)
+                      : ('fork' as const)
+                }
+              : {})
           }))
         }
   views.set(outline, { edge: oldestLoadedSequence, floor: contextFloor, count, view })

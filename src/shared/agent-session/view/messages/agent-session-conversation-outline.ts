@@ -49,6 +49,8 @@ export type AgentSessionConversationOutline = {
   entries: AgentSessionConversationOutlineEntry[]
   /** Oldest entries left out because the whole list could not fit one reply. */
   omittedEntries: number
+  /** Creation sequence of the fork's last inherited item (0 when forked at start); absent for non-forked chats. */
+  forkBoundarySequence?: number
 }
 
 /** The rail's one rule for loaded and older rows: only what a person wrote, never an agent's mail,

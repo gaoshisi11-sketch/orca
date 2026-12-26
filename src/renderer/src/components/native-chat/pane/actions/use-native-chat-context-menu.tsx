@@ -49,6 +49,7 @@ import {
 import {
   NativeChatContextMenuTargetItems,
   NativeChatFindMenuItem,
+  NativeChatOpenForkParentMenuItem,
   NativeChatSelectionCopyMenuItem
 } from './NativeChatContextMenuItems'
 import type { NativeChatFileLinkContext } from '../../links/actions/native-chat-file-link-context'
@@ -96,6 +97,7 @@ export type NativeChatContextMenuTargetArgs = {
   fileLinkContext?: NativeChatFileLinkContext | null | NativeChatLinkContextResolver
   rewind?: NativeChatRewindSurface
   onFind?: (returnFocusTo: Element | null) => void
+  onOpenForkParent?: () => void
 }
 
 export type NativeChatContextMenuActions = {
@@ -153,7 +155,8 @@ export function useNativeChatContextMenu({
   messageListRef,
   fileLinkContext = null,
   rewind,
-  onFind
+  onFind,
+  onOpenForkParent
 }: UseNativeChatContextMenuArgs): {
   onContextMenuCapture: MouseEventHandler<HTMLElement>
   onPointerDownCapture: PointerEventHandler<HTMLElement>
@@ -182,7 +185,11 @@ export function useNativeChatContextMenu({
     Boolean(target.quoteText ?? target.link ?? target.codeText ?? target.messageText) ||
     (target.rewindItemId !== null && rewind !== undefined) ||
     target.slackPostedItemId !== null
-  const hasSessionItems = onFind !== undefined || onHandOff !== undefined || showTerminalPaneActions
+  const hasSessionItems =
+    onFind !== undefined ||
+    onOpenForkParent !== undefined ||
+    onHandOff !== undefined ||
+    showTerminalPaneActions
   const hasItems =
     hasEditItems || hasSessionItems || chatPane !== undefined || resolveOrcaSessionId !== undefined
 
@@ -301,6 +308,9 @@ export function useNativeChatContextMenu({
           ) : null}
           {hasEditItems && hasSessionItems ? <DropdownMenuSeparator /> : null}
           {onFind ? <NativeChatFindMenuItem onSelect={() => onFind(state.returnFocusTo)} /> : null}
+          {onOpenForkParent ? (
+            <NativeChatOpenForkParentMenuItem onSelect={onOpenForkParent} />
+          ) : null}
           {standaloneMenu.quickCommands}
           {onHandOff ? (
             <AgentSessionContinuationMenuItem disabled={handOffDisabled} onSelect={onHandOff} />

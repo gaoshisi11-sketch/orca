@@ -70,7 +70,7 @@ export function NativeChatMessageList({
   journalHostWork: hostWork,
   subagentRoster,
   subagentView,
-  railOutline = null,
+  railOutline = null, isForkedChat = false,
   isVisible = true,
   isWorking,
   queueSendsNext,
@@ -268,7 +268,7 @@ export function NativeChatMessageList({
     slots: subagentId === null ? slots : NO_SLOTS,
     turnRows,
     virtualItems: transcriptWindow.virtualItems,
-    outline: railOutline
+    outline: railOutline, isForkedChat: subagentId === null && isForkedChat
   })
   const navigation = useNativeChatNavigation({
     request: navigationRequest,

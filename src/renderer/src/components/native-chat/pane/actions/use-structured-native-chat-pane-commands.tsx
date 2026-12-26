@@ -11,6 +11,7 @@ import type { NativeChatSurfaceMenu } from '../../use-native-chat-surface'
 import { runNativeChatSplitTarget } from '../routing/native-chat-layout-actions'
 import type { NativeChatMessage } from '../../../../../../shared/native-chat/native-chat-types'
 import type { NativeChatComposerHandle } from '@/store/native-chat/mounted-composers/native-chat-composer-handle'
+import { useNativeChatOpenForkParent } from '../../messages/actions/use-native-chat-open-fork-parent'
 
 /** A structured chat's own menu rows and split target, for its chat surface. */
 export function useStructuredNativeChatPaneCommands({
@@ -27,8 +28,19 @@ export function useStructuredNativeChatPaneCommands({
   ownerWorktreeId: string | null
   composerRef: React.RefObject<NativeChatComposerHandle | null>
   rewind?: NativeChatSurfaceMenu['rewind']
-}): { menu: NativeChatSurfaceMenu; onSplit: (shortcut: NativeChatPaneShortcut) => boolean } {
+}): {
+  menu: NativeChatSurfaceMenu
+  onSplit: (shortcut: NativeChatPaneShortcut) => boolean
+  isForkedChat: boolean
+} {
   const { tabId, groupId, isVisible, sessionId, target } = pane
+  const { openForkParent, isForkedChat } = useNativeChatOpenForkParent({
+    sessionId,
+    agent: pane.agent,
+    target,
+    worktreeId: ownerWorktreeId,
+    messages: sessionContext.messages
+  })
   const terminalPaneActions = pane.contextMenuActions
   const focusSource = useCallback(() => composerRef.current?.focus(), [composerRef])
   const resolveOrcaSessionId = useMemo(
@@ -55,6 +67,7 @@ export function useStructuredNativeChatPaneCommands({
   )
   const menu: NativeChatSurfaceMenu = {
     rewind,
+    onOpenForkParent: openForkParent,
     // A chat in a terminal pane already hands off through that pane's own menu row.
     handOffDisabled: handOff.preparing || handOff.dialog !== null,
     onHandOff: terminalPaneActions === undefined && handOff.available ? handOff.open : undefined,
@@ -77,5 +90,5 @@ export function useStructuredNativeChatPaneCommands({
         ? { tabId, worktreeId: ownerWorktreeId, groupId, sessionId }
         : undefined
   }
-  return { menu, onSplit }
+  return { menu, onSplit, isForkedChat }
 }

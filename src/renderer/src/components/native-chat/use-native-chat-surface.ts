@@ -21,6 +21,7 @@ import { useNativeChatLinkActions } from './links/actions/use-native-chat-link-a
 import { useNativeChatPasteBridge } from './paste/use-native-chat-paste-bridge'
 import { useNativeChatRootInputRouting } from './composer/focus/use-native-chat-root-input-routing'
 import { useNativeChatFind } from './viewport/find/use-native-chat-find'
+import { useNativeChatOpenForkParentShortcut } from './messages/actions/use-native-chat-open-fork-parent'
 import { useNativeChatFontSize } from './appearance/use-native-chat-font-size'
 import { useNativeChatStoreAppearanceStyle } from './appearance/use-native-chat-store-appearance-style'
 import {
@@ -100,6 +101,7 @@ export function useNativeChatSurface({
   useNativeChatFontSize(conversationShown && active, rootRef)
   const findKey = JSON.stringify([tabId, sessionId])
   const find = useNativeChatFind(active, rootRef, composerRef, transcriptRef, findKey)
+  useNativeChatOpenForkParentShortcut(active, rootRef, screenMenu.onOpenForkParent)
   const { onLinkClick, openFile, linkActionRequest, requestLinkActions, closeLinkActions } =
     useNativeChatLinkActions(fileLinkContext, rootRef, { sessionId, isVisible })
   const rootInput = useNativeChatRootInputRouting({

@@ -103,10 +103,22 @@ export class StructuredAgentSessionBackgroundTaskChannel {
   historyItem = async (sessionId: string, itemId: string) =>
     (await this.conversation(sessionId)).journal.reads.itemDetail(itemId)
 
-  conversationOutline = async (sessionId: string) =>
-    (await this.conversation(sessionId)).journal.reads.conversationOutline(
+  conversationOutline = async (sessionId: string) => {
+    const conversation = await this.conversation(sessionId)
+    const outline = await conversation.journal.reads.conversationOutline(
       HISTORY_PAGE_CONTENT_BUDGET_BYTES
     )
+    const forkedFrom = this.deps.store.getRecord(sessionId)?.forkedFrom
+    if (!forkedFrom) {
+      return outline
+    }
+    const boundary = forkedFrom.childBoundary
+    if (boundary.kind === 'start') {
+      return { ...outline, forkBoundarySequence: 0 }
+    }
+    const anchor = await conversation.journal.reads.item(boundary.itemId)
+    return anchor ? { ...outline, forkBoundarySequence: anchor.sequence } : outline
+  }
 
   async history(
     request: AgentSessionHistoryRequest,

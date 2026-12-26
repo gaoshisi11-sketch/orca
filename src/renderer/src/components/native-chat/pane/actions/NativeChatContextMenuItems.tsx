@@ -2,6 +2,7 @@ import {
   Copy,
   ExternalLink,
   FileText,
+  GitFork,
   Globe,
   History,
   Quote,
@@ -128,6 +129,23 @@ export function NativeChatFindMenuItem({ onSelect }: { onSelect: () => void }): 
     <DropdownMenuItem onSelect={onSelect}>
       <Search />
       {t('components.native-chat.find.label', 'Find in chat')}
+      {shortcut ? <DropdownMenuShortcut>{shortcut}</DropdownMenuShortcut> : null}
+    </DropdownMenuItem>
+  )
+}
+
+export function NativeChatOpenForkParentMenuItem({
+  onSelect
+}: {
+  onSelect: () => void
+}): React.JSX.Element {
+  const t = useTranslate()
+  const keybindings = useAppStoreKey('keybindings')
+  const shortcut = formatOptionalPrimaryShortcutLabel('chat.openForkParent', keybindings)
+  return (
+    <DropdownMenuItem onSelect={onSelect}>
+      <GitFork />
+      {t('keybindings.title.chatOpenForkParent', 'Go to parent chat')}
       {shortcut ? <DropdownMenuShortcut>{shortcut}</DropdownMenuShortcut> : null}
     </DropdownMenuItem>
   )

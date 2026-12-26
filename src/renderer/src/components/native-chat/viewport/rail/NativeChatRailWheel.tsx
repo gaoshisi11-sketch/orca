@@ -48,22 +48,51 @@ export function NativeChatRailWheel({
         const depth = railWheelDepth(slot, count)
         const pitch = railWheelY(slot + 1, count) - railWheelY(slot, count)
         const center = Math.round(railWheelY(slot, count) + pitch / 2)
+        const isParent = item?.forkSegment === 'parent'
+        const isFork = item?.forkSegment === 'fork'
+        const collapsedOpacity = isFork ? 0.36 : isParent ? 0.28 : 0.18
+        const expandedOpacity = isFork
+          ? depth ** 2 * 0.72
+          : isParent
+            ? depth ** 2 * 0.45
+            : depth ** 2 * 0.65
+        const scaleTransform = isParent
+          ? `scale(${expanded ? depth : 1})`
+          : `scaleX(${expanded ? depth : 1})`
         return (
           <span
             key={travel + slot}
             className={cn(
-              'absolute inset-x-0 top-0 flex justify-center motion-safe:transition-[transform,opacity] motion-safe:duration-200 motion-safe:ease-out',
+              'absolute inset-x-0 top-0 flex h-[6px] items-center justify-center motion-safe:transition-[transform,opacity] motion-safe:duration-200 motion-safe:ease-out',
               pendingId === item?.id && 'motion-safe:animate-pulse'
             )}
             style={{
-              transform: `translateY(calc(${center - 1}px - var(--rail-fraction, 0) * ${pitch}px)) scaleX(${expanded ? depth : 1})`,
-              opacity: !item ? 0 : expanded ? depth ** 2 * 0.65 : item.id === selected ? 0 : 0.18
+              transform: `translateY(calc(${center - 3}px - var(--rail-fraction, 0) * ${pitch}px)) ${scaleTransform}`,
+              opacity: !item
+                ? 0
+                : expanded
+                  ? expandedOpacity
+                  : item.id === selected
+                    ? 0
+                    : collapsedOpacity
             }}
           >
             <span
               className={cn(
-                'h-[2px] rounded-full bg-foreground motion-safe:transition-[width]',
-                expanded ? 'w-4' : 'w-2'
+                isParent
+                  ? cn(
+                      'rounded-full bg-foreground motion-safe:transition-[width,height]',
+                      expanded ? 'size-[4px]' : 'size-[3px]'
+                    )
+                  : isFork
+                    ? cn(
+                        'h-[2px] rounded-full bg-foreground motion-safe:transition-[width]',
+                        expanded ? 'w-4' : 'w-2.5'
+                      )
+                    : cn(
+                        'h-[2px] rounded-full bg-foreground motion-safe:transition-[width]',
+                        expanded ? 'w-4' : 'w-2'
+                      )
               )}
             />
           </span>

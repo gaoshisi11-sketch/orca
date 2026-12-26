@@ -312,6 +312,7 @@ export function NativeChatStructuredSession(props: Omit<NativeChatStructuredView
                                   journalHostWork={controller.hostWork}
                                   subagentRoster={controller.subagentRoster}
                                   railOutline={controller.railOutline}
+                                  isForkedChat={paneCommands.isForkedChat}
                                   isVisible={props.isVisible}
                                   isWorking={controller.isWorking}
                                   queueSendsNext={controller.queueSendsNext}

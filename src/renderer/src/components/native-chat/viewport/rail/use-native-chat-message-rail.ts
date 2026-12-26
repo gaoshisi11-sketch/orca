@@ -10,6 +10,7 @@ import { findActiveNativeChatRailItem } from './native-chat-active-rail-item'
 import { ALIGN_ARRIVED_PX } from '../virtualization/use-native-chat-viewport-align'
 import {
   buildNativeChatRailItems,
+  hasNativeChatForkDividerSlot,
   mergeNativeChatRailOutline,
   NATIVE_CHAT_RAIL_MAX_TICKS,
   nativeChatRailPreviewTurn,
@@ -50,7 +51,8 @@ export function useNativeChatMessageRail({
   slots,
   turnRows,
   virtualItems,
-  outline = null
+  outline = null,
+  isForkedChat = false
 }: {
   scrollRef: React.RefObject<HTMLDivElement | null>
   slots: readonly NativeChatTranscriptSlot[]
@@ -59,6 +61,8 @@ export function useNativeChatMessageRail({
   virtualItems: NativeChatTranscriptWindow['virtualItems']
   /** User messages older than the loaded window; null when none are known. */
   outline?: readonly NativeChatRailOutlineEntry[] | null
+  /** True when this session was forked from another chat. */
+  isForkedChat?: boolean
 }): NativeChatMessageRailState {
   const [activeId, setActiveId] = useState<string | null>(null)
   const [wideEnough, setWideEnough] = useState(true)
@@ -68,17 +72,20 @@ export function useNativeChatMessageRail({
   // Rail rows are the user's prompts, which streamed reply text never changes.
   const laidOut = stageBesideStreamedText(slots)
   // Rebuilt only when the slots change: scroll and range renders reuse the last build.
+  const defaultForkSegment = isForkedChat ? 'fork' : undefined
   const loadedItems = useMemo(
-    () => buildNativeChatRailItems(laidOut, previousItemsRef.current),
-    [laidOut]
+    () => buildNativeChatRailItems(laidOut, previousItemsRef.current, defaultForkSegment),
+    [defaultForkSegment, laidOut]
   )
   // Written after commit so a discarded render cannot become the next one's baseline.
   useEffect(() => {
     previousItemsRef.current = loadedItems
   }, [loadedItems])
+  const hasForkDivider = useMemo(() => hasNativeChatForkDividerSlot(laidOut), [laidOut])
+  const unloadedDefaultForkSegment = isForkedChat || hasForkDivider ? 'parent' : undefined
   const items = useMemo(
-    () => mergeNativeChatRailOutline(outline, loadedItems),
-    [outline, loadedItems]
+    () => mergeNativeChatRailOutline(outline, loadedItems, unloadedDefaultForkSegment),
+    [outline, loadedItems, unloadedDefaultForkSegment]
   )
 
   // Read fresh per-frame arrays through refs so scroll listeners and idle timers stay subscribed.
