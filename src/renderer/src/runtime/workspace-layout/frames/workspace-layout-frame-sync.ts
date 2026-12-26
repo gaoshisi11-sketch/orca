@@ -31,7 +31,7 @@ import {
   createLocalPaneRetirementTracker,
   type LayoutFrameBuildPatch
 } from './workspace-layout-frame-builds'
-import { layoutFrameSourceHolds } from './layout-frame-source-holds'
+import { layoutFrameEnvironmentId, layoutFrameSourceHolds } from './layout-frame-source-holds'
 import { heldTabGroupFocus } from '../intents/held-tab-group-follow'
 import { shownContentRekeyPatch } from '../intents/layout-owner-content-rekeys'
 import { provideLayoutFrameWorkspaces } from './layout-frame-workspaces'
@@ -102,9 +102,9 @@ export function openWorkspaceLayoutFrameSync(
   let snapshotReceived = false
   let flushQueued = false
   let streamOpen = true
-  const isLocalSource = source.target.kind === 'local' && !source.subscribeParams?.environmentId
-  const closedTabs = isLocalSource ? createFrameClosedTerminalTabs() : null
-  const localRetirements = isLocalSource ? createLocalPaneRetirementTracker() : null
+  const envId = layoutFrameEnvironmentId(source)
+  const closedTabs = envId ? null : createFrameClosedTerminalTabs()
+  const localRetirements = envId ? null : createLocalPaneRetirementTracker()
   // Workspaces needing pane trees after a build or skipped held-tab update.
   let paneTreeKeys = new Set<string>()
   const paneStartsShown = framePaneFactsShown()
@@ -112,7 +112,7 @@ export function openWorkspaceLayoutFrameSync(
   let selectionsTaken: FramePatchSelectionsTaken[] = []
   const show = (patch: LayoutFrameBuildPatch, keys: readonly string[], before: AppState): void => {
     const closes = closedTabs?.take(before, cacheStore.current)
-    selectionsTaken.push(showFramePatch(store, { ...patch, ...closes }, keys, before))
+    selectionsTaken.push(showFramePatch(store, { ...patch, ...closes }, keys, before, envId))
   }
   const resetDrawn = (clear = localRetirements?.reset): void => {
     shown.clear()
@@ -286,7 +286,7 @@ export function openWorkspaceLayoutFrameSync(
       started = true
       // A closed stream's cache is frozen: main may have changed the workspace since. Only this
       // window's own main provides it; a paired server's stream would replace it with its own.
-      if (isLocalSource) {
+      if (!envId) {
         stopWorkspaceReader = provideLayoutFrameWorkspaces((worktreeId) =>
           streamOpen ? cacheStore.get(worktreeId) : undefined
         )

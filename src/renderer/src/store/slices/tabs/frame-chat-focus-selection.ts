@@ -1,4 +1,4 @@
-// Consume pending local chat focus intents when a main-owned layout frame lists the target tab.
+// Consume pending chat focus intents when a layout frame lists the target tab.
 
 import { isStructuredAgentSessionHostTabId } from '../../../../../shared/agent-session/view/structured-agent-session-host-tab-id'
 import { findTabByIdOrChatAlias } from '../../../../../shared/agent-session/view/structured-agent-session-tab'
@@ -18,10 +18,10 @@ export type FocusedChatTabSelection = {
   tabId: string
 }
 
-const LOCAL_CHAT_FOCUS_OWNER = { environmentId: LOCAL_STRUCTURED_SESSION_OWNER } as const
-
 /** Drop unfulfilled frame-path focus intents after this window so a failed launch cannot fire later. */
 export const FRAME_CHAT_FOCUS_INTENT_TTL_MS = 15_000
+// A remote fork may still be copying a long history when the local window expires.
+const REMOTE_CHAT_FOCUS_INTENT_TTL_MS = 60_000
 
 function focusedChatTabSelectionPatch(
   state: AppState,
@@ -48,28 +48,28 @@ function focusedChatTabSelectionPatch(
   }
 }
 
-/** Consumes pending local chat focus intents whose target tab just appeared in a rebuilt frame. */
+/** Consumes pending chat focus intents whose target tab just appeared in a rebuilt frame. */
 export function withPendingChatFocusSelections(
   before: AppState,
   patch: Partial<AppState>,
-  rebuiltWorkspaces: readonly string[]
+  rebuiltWorkspaces: readonly string[],
+  environmentId?: string
 ): { patch: Partial<AppState>; taken: FocusedChatTabSelection[] } {
   if (rebuiltWorkspaces.length === 0) {
     return { patch, taken: [] }
   }
   let next: Partial<AppState> = patch
   const taken: FocusedChatTabSelection[] = []
+  const owner = { environmentId: environmentId ?? LOCAL_STRUCTURED_SESSION_OWNER }
+  const ttl = environmentId ? REMOTE_CHAT_FOCUS_INTENT_TTL_MS : FRAME_CHAT_FOCUS_INTENT_TTL_MS
   const now = Date.now()
   for (const worktreeId of rebuiltWorkspaces) {
-    const intent = peekWebSessionFocusIntent(LOCAL_CHAT_FOCUS_OWNER, worktreeId)
+    const intent = peekWebSessionFocusIntent(owner, worktreeId)
     if (!intent || !isStructuredAgentSessionHostTabId(intent.hostTabId)) {
       continue
     }
-    if (
-      intent.recordedAt !== undefined &&
-      now - intent.recordedAt > FRAME_CHAT_FOCUS_INTENT_TTL_MS
-    ) {
-      clearWebSessionFocusIntent(LOCAL_CHAT_FOCUS_OWNER, worktreeId)
+    if (intent.recordedAt !== undefined && now - intent.recordedAt > ttl) {
+      clearWebSessionFocusIntent(owner, worktreeId)
       continue
     }
     const currentVisibleTabId = resolveWebSessionVisibleTabId(before, worktreeId)
@@ -77,7 +77,7 @@ export function withPendingChatFocusSelections(
       intent.expectedCurrentLocalTabId !== undefined &&
       intent.expectedCurrentLocalTabId !== currentVisibleTabId
     ) {
-      clearWebSessionFocusIntent(LOCAL_CHAT_FOCUS_OWNER, worktreeId)
+      clearWebSessionFocusIntent(owner, worktreeId)
       continue
     }
     const candidateState = { ...before, ...next }
@@ -88,7 +88,7 @@ export function withPendingChatFocusSelections(
     if (!tab) {
       continue
     }
-    clearWebSessionFocusIntent(LOCAL_CHAT_FOCUS_OWNER, worktreeId)
+    clearWebSessionFocusIntent(owner, worktreeId)
     const selection: FocusedChatTabSelection = { worktreeId, tabId: tab.id }
     const selected = focusedChatTabSelectionPatch(candidateState, selection)
     if (Object.keys(selected).length > 0) {

@@ -238,7 +238,8 @@ export function showFramePatch(
   store: { getState: () => AppState; setState: (patch: Partial<AppState>) => void },
   patch: Partial<AppState>,
   rebuiltWorkspaces: readonly string[] = [],
-  selectionBefore?: AppState
+  selectionBefore?: AppState,
+  environmentId?: string
 ): FramePatchSelectionsTaken {
   if (Object.keys(patch).length === 0) {
     return { moved: [], created: [], focused: [], followed: [] }
@@ -247,7 +248,12 @@ export function showFramePatch(
   const before = selectionBefore ?? storeBefore
   const moved = withMovedTabSelections(before, patch)
   const created = withCreatedTabSelections(before, moved.patch)
-  const focused = withPendingChatFocusSelections(before, created.patch, rebuiltWorkspaces)
+  const focused = withPendingChatFocusSelections(
+    before,
+    created.patch,
+    rebuiltWorkspaces,
+    environmentId
+  )
   const followed = withPendingFrameDrawnFollowSelections(before, focused.patch)
   const finalPatch = withSyncedGlobalSurface(storeBefore, followed.patch)
   const nextTabsByWorktree = finalPatch.unifiedTabsByWorktree ?? storeBefore.unifiedTabsByWorktree

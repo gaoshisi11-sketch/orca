@@ -18,15 +18,19 @@ import type { LayoutFrameBuildHolds } from './workspace-layout-frame-builds'
 
 const WINDOW_HELD = { isTabHeld: isDrawnTabHeld, isGroupLayoutHeld: isDrawnGroupLayoutHeld }
 
+/** Desktop main relays paired frames over a local transport. */
+export function layoutFrameEnvironmentId(source: LayoutFrameSource): string | undefined {
+  return source.target.kind === 'environment'
+    ? source.target.environmentId
+    : source.subscribeParams?.environmentId
+}
+
 /** `rowFieldsTaken` collects the window's own fields each new row took. */
 export function layoutFrameSourceHolds(
   source: LayoutFrameSource,
   rowFieldsTaken: Map<string, Partial<TerminalTab>>
 ): LayoutFrameBuildHolds {
-  const environmentId =
-    source.target.kind === 'environment'
-      ? source.target.environmentId
-      : source.subscribeParams?.environmentId
+  const environmentId = layoutFrameEnvironmentId(source)
   const isRemote = Boolean(environmentId)
   return {
     keepsTerminalLayout: isTabPaneTreeHeld,

@@ -10,6 +10,11 @@ import {
   setFrameDrawnServerWorkspaces,
   setPureClientServerEnvironment
 } from '../../web-session-tabs-sync/frame-drawn/frame-drawn-server-workspace-set'
+import {
+  recordWebSessionFocusIntent,
+  resetWebSessionFocusIntentForTests,
+  resolveWebSessionVisibleTabId
+} from '../../web-session-tabs-sync/navigation/web-session-focus-intent'
 import { resetMirroredTerminalTabsForTests } from '../../web-session-tabs-sync/terminal-handles/mirrored-terminal-tab-index'
 import { mainLayoutFrameSender } from '../testing/main-loaded-layout-frames.test-fixture'
 import {
@@ -83,10 +88,48 @@ describe('paired server layout frames lifecycle', () => {
 
   afterEach(() => {
     harness.uninstallAll()
+    resetWebSessionFocusIntentForTests()
     setFrameDrawnServerWorkspaces(ENV, new Set())
     setPureClientServerEnvironment(ENV, null)
     resetMirroredTerminalTabsForTests()
     vi.unstubAllGlobals()
+  })
+
+  it('selects only the requested remote fork when its frame arrives, yielding to a later tab pick', async () => {
+    const store = harness.mirroredStore()
+    store.setState({ activeWorktreeId: WT })
+    harness.setServers(store, [CAPABLE])
+    harness.install(store)
+    const stream = mocks.streams!.openTo(ENV)
+    const sender = mainLayoutFrameSender()
+    const publish = async (seq: number, ...sessions: string[]) => {
+      const tabs = sessions.map((entityId): PublishedTab => ({
+        id: `structured-agent-session-${entityId}`,
+        entityId,
+        kind: 'agent-session',
+        agentSessionAgent: 'codex',
+        executionHostId: 'local',
+        createdAt: NOW,
+        customTitle: 'Fork',
+        color: null
+      }))
+      mocks.streams!.send(stream, senderSnapshot(sender, { [WT]: serverLayout(tabs) }, seq))
+      await settle()
+    }
+    const visible = () => resolveWebSessionVisibleTabId(store.getState(), WT)
+    const owner = { environmentId: ENV }
+    await publish(1, 'parent')
+    expect(visible()).toBe('structured-agent-session-parent')
+    recordWebSessionFocusIntent(owner, WT, 'agent-session:child', undefined, visible())
+    await publish(2, 'parent', 'sibling')
+    expect(visible()).toBe('structured-agent-session-parent')
+    await publish(3, 'parent', 'child', 'sibling')
+    expect(visible()).toBe('structured-agent-session-child')
+
+    recordWebSessionFocusIntent(owner, WT, 'agent-session:nested', undefined, visible())
+    store.getState().activateTab('structured-agent-session-sibling', { worktreeId: WT })
+    await publish(4, 'parent', 'child', 'nested', 'sibling')
+    expect(visible()).toBe('structured-agent-session-sibling')
   })
 
   it("tells main at once when a frame takes a file's tab away, and not when it only names a tab", async () => {
