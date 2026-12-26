@@ -184,6 +184,7 @@ export function useNativeChatContextMenu({
     state.canPaste ||
     Boolean(target.quoteText ?? target.link ?? target.codeText ?? target.messageText) ||
     (target.rewindItemId !== null && rewind !== undefined) ||
+    target.qaTagMessageId !== null ||
     target.slackPostedItemId !== null
   const hasSessionItems =
     onFind !== undefined ||

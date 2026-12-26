@@ -8,6 +8,7 @@ import {
   Quote,
   Reply,
   Search,
+  Star,
   Trash2
 } from 'lucide-react'
 import {
@@ -29,6 +30,10 @@ import {
 } from '@/lib/clipboard/clipboard-line-endings'
 import type { NativeChatContextMenuTarget } from './native-chat-context-menu-target'
 import type { NativeChatRewindSurface } from '../../messages/actions/use-native-chat-rewind-host'
+import {
+  toggleNativeChatQaImportant,
+  useNativeChatQaTag
+} from '@/store/native-chat/qa-tags/native-chat-qa-tags-store'
 
 export function NativeChatSelectionCopyMenuItem({ text }: { text: string }): React.JSX.Element {
   const t = useTranslate()
@@ -60,8 +65,16 @@ export function NativeChatContextMenuTargetItems({
   rewind: NativeChatRewindSurface | undefined
 }): React.JSX.Element {
   const t = useTranslate()
-  const { quoteText, link, codeText, messageText, rewindItemId, slackPostedItemId, replyTo } =
-    target
+  const {
+    quoteText,
+    link,
+    codeText,
+    messageText,
+    rewindItemId,
+    slackPostedItemId,
+    replyTo,
+    qaTagMessageId
+  } = target
   const slackMirror = useNativeChatSlackMirrorContext()
   const linkRows = link ? [link.primary, link.alternate, ...(link.secondaryActions ?? [])] : []
   return (
@@ -108,6 +121,7 @@ export function NativeChatContextMenuTargetItems({
           {t('components.native-chat.reply.action', 'Reply')}
         </DropdownMenuItem>
       ) : null}
+      {qaTagMessageId ? <NativeChatQaImportantMenuItem messageId={qaTagMessageId} /> : null}
       {rewindItemId && rewind ? (
         <NativeChatRewindMenuItem itemId={rewindItemId} rewind={rewind} />
       ) : null}
@@ -147,6 +161,20 @@ export function NativeChatOpenForkParentMenuItem({
       <GitFork />
       {t('keybindings.title.chatOpenForkParent', 'Go to parent chat')}
       {shortcut ? <DropdownMenuShortcut>{shortcut}</DropdownMenuShortcut> : null}
+    </DropdownMenuItem>
+  )
+}
+
+function NativeChatQaImportantMenuItem({ messageId }: { messageId: string }): React.JSX.Element {
+  const t = useTranslate()
+  const record = useNativeChatQaTag(messageId)
+  const important = record?.important === true
+  return (
+    <DropdownMenuItem onSelect={() => toggleNativeChatQaImportant(messageId)}>
+      <Star className={important ? 'fill-current text-rail-important-tick' : undefined} />
+      {important
+        ? t('components.native-chat.qaTags.unmarkImportant', 'Remove important mark')
+        : t('components.native-chat.qaTags.markImportant', 'Mark as important')}
     </DropdownMenuItem>
   )
 }

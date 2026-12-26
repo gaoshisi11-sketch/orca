@@ -24047,6 +24047,17 @@
       "loadEarlierRetry": "Retry",
       "loadingEarlierMessages": "Loading earlier messages…",
       "railLabel": "Your messages",
+      "qaTags": {
+        "importantShort": "Important",
+        "markedImportant": "Important Q&A",
+        "markImportant": "Mark as important",
+        "unmarkImportant": "Remove important mark",
+        "editTags": "Edit category tags",
+        "categoryLabel": "Category tags",
+        "inputPlaceholder": "Add tag…",
+        "addTag": "Add tag",
+        "removeTag": "Remove {{tag}}"
+      },
       "railImageMessage": "Image attachment",
       "railEmptyMessage": "Message",
       "railFilterPlaceholder": "Filter your messages",

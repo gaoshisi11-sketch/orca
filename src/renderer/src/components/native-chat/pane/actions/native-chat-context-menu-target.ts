@@ -17,6 +17,8 @@ export type NativeChatContextMenuTarget = {
   slackPostedItemId: string | null
   /** The message a Reply would answer, and where in the chat it was right-clicked. */
   replyTo: { source: NativeChatReplySource; from: Element } | null
+  /** A person-authored prompt that can be marked important or tagged. */
+  qaTagMessageId: string | null
 }
 
 export const noNativeChatContextMenuTarget: NativeChatContextMenuTarget = {
@@ -26,7 +28,8 @@ export const noNativeChatContextMenuTarget: NativeChatContextMenuTarget = {
   messageText: null,
   rewindItemId: null,
   slackPostedItemId: null,
-  replyTo: null
+  replyTo: null,
+  qaTagMessageId: null
 }
 
 export type NativeChatLinkContextResolver = (
@@ -41,6 +44,24 @@ export type NativeChatContextMenuTargetSources = {
     Pick<NativeChatMessageListHandle, 'messageCopyText' | 'messageReplyBot'>
   > | null
   linkContext: NativeChatFileLinkContext | null | NativeChatLinkContextResolver
+}
+
+function resolveQaTagMessageId(
+  element: Element | null,
+  messageRow: Element | null | undefined,
+  messageId: string | null | undefined,
+  author: string | null | undefined
+): string | null {
+  if (
+    !element ||
+    !messageId ||
+    author !== 'user' ||
+    element.closest('[data-native-chat-subagent-view]') ||
+    messageRow?.hasAttribute('data-native-chat-reply-unavailable')
+  ) {
+    return null
+  }
+  return messageId
 }
 
 /** Rows mark themselves with ids only; their text comes from the transcript the rows draw. */
@@ -102,6 +123,7 @@ export function readNativeChatContextMenuTarget(
             },
             from: element
           }
-        : null
+        : null,
+    qaTagMessageId: resolveQaTagMessageId(element, messageRow, messageId, author)
   }
 }

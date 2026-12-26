@@ -45,17 +45,24 @@ export function filterNativeChatRailItems(
   for (const item of items) {
     const index = searchIndexOf(item)
     const at = index.text.indexOf(needle)
-    if (at === -1) {
+    if (at !== -1) {
+      const last = at + needle.length - 1
+      results.push({
+        item,
+        match: {
+          start: index.originalStartByNormalizedOffset?.[at] ?? at,
+          end: index.originalEndByNormalizedOffset?.[last] ?? last + 1
+        }
+      })
       continue
     }
-    const last = at + needle.length - 1
-    results.push({
-      item,
-      match: {
-        start: index.originalStartByNormalizedOffset?.[at] ?? at,
-        end: index.originalEndByNormalizedOffset?.[last] ?? last + 1
-      }
-    })
+    const matchesImportant =
+      item.important === true && ('important'.includes(needle) || '重要'.includes(needle))
+    const matchesTag =
+      item.tags?.some((tag) => buildLocaleLowercaseIndex(tag).text.includes(needle)) === true
+    if (matchesImportant || matchesTag) {
+      results.push({ item, match: null })
+    }
   }
   return results
 }

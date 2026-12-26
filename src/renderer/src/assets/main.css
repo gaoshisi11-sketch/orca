@@ -153,6 +153,7 @@
   --color-unread-inverse: var(--unread-inverse);
   --color-unread-bell: var(--unread-bell);
   --color-activity-bell-dot: var(--activity-bell-dot);
+  --color-rail-important-tick: var(--rail-important-tick);
   --color-chart-1: var(--chart-1);
   --color-chart-2: var(--chart-2);
   --color-chart-3: var(--chart-3);
@@ -436,6 +437,7 @@
   --unread-bell: var(--color-amber-500);
   /* The sidebar activity bell's dot: a muted blue so a standing hint never shouts. */
   --activity-bell-dot: hsl(215 40% 55%);
+  --rail-important-tick: var(--color-amber-500);
   /* Keep PR-state hues stable across theme changes. */
   --workspace-status-done: #c7a594;
   --workspace-status-review: #16a34a;
@@ -623,6 +625,7 @@
   --question-option-border-mix: 12%;
   --unread: var(--color-blue-400);
   --activity-bell-dot: hsl(215 40% 62%);
+  --rail-important-tick: var(--color-yellow-400);
   --workspace-status-done: #c7a594;
   --workspace-status-review: #16a34a;
   --workspace-status-progress: #d4a300;

@@ -319,6 +319,7 @@ export const NativeChatMessageRail = memo(function NativeChatMessageRail({
               type="button"
               data-native-chat-rail-tick={hidden ? undefined : item.id}
               data-native-chat-rail-fork-segment={item.forkSegment}
+              data-native-chat-rail-important={item.important ? 'true' : undefined}
               tabIndex={tabStop ? 0 : -1}
               aria-label={t(
                 'components.native-chat.railTickLabel',
@@ -362,7 +363,12 @@ export const NativeChatMessageRail = memo(function NativeChatMessageRail({
               <span
                 aria-hidden
                 className={cn(
-                  nativeChatRailActiveTickClass(item.forkSegment, item.id === litId, expanded),
+                  nativeChatRailActiveTickClass(
+                    item.forkSegment,
+                    item.id === litId,
+                    expanded,
+                    item.important === true
+                  ),
                   open && target.travel !== null && 'transition-none'
                 )}
               />

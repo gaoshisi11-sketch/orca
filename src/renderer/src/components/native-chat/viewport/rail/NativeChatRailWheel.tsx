@@ -50,15 +50,19 @@ export function NativeChatRailWheel({
         const center = Math.round(railWheelY(slot, count) + pitch / 2)
         const isParent = item?.forkSegment === 'parent'
         const isFork = item?.forkSegment === 'fork'
-        const collapsedOpacity = isFork ? 0.36 : isParent ? 0.28 : 0.18
-        const expandedOpacity = isFork
-          ? depth ** 2 * 0.72
-          : isParent
-            ? depth ** 2 * 0.45
-            : depth ** 2 * 0.65
+        const isImportant = item?.important === true
+        const collapsedOpacity = isImportant ? 0.9 : isFork ? 0.36 : isParent ? 0.28 : 0.18
+        const expandedOpacity = isImportant
+          ? depth ** 2 * 0.96
+          : isFork
+            ? depth ** 2 * 0.72
+            : isParent
+              ? depth ** 2 * 0.45
+              : depth ** 2 * 0.65
         const scaleTransform = isParent
           ? `scale(${expanded ? depth : 1})`
           : `scaleX(${expanded ? depth : 1})`
+        const fill = isImportant ? 'bg-rail-important-tick' : 'bg-foreground'
         return (
           <span
             key={travel + slot}
@@ -79,19 +83,28 @@ export function NativeChatRailWheel({
           >
             <span
               className={cn(
+                fill,
                 isParent
                   ? cn(
-                      'rounded-full bg-foreground motion-safe:transition-[width,height]',
-                      expanded ? 'size-[4px]' : 'size-[3px]'
+                      'rounded-full motion-safe:transition-[width,height]',
+                      expanded
+                        ? isImportant
+                          ? 'size-[4.5px]'
+                          : 'size-[4px]'
+                        : isImportant
+                          ? 'size-[3.5px]'
+                          : 'size-[3px]'
                     )
                   : isFork
                     ? cn(
-                        'h-[2px] rounded-full bg-foreground motion-safe:transition-[width]',
-                        expanded ? 'w-4' : 'w-2.5'
+                        'rounded-full motion-safe:transition-[width]',
+                        isImportant ? 'h-[2.5px]' : 'h-[2px]',
+                        expanded ? 'w-4' : isImportant ? 'w-3' : 'w-2.5'
                       )
                     : cn(
-                        'h-[2px] rounded-full bg-foreground motion-safe:transition-[width]',
-                        expanded ? 'w-4' : 'w-2'
+                        'rounded-full motion-safe:transition-[width]',
+                        isImportant ? 'h-[2.5px]' : 'h-[2px]',
+                        expanded ? 'w-4' : isImportant ? 'w-3' : 'w-2'
                       )
               )}
             />

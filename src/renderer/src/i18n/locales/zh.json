@@ -22893,6 +22893,17 @@
         "openAgent": "打开 {{value0}}"
       },
       "railLabel": "你的消息",
+      "qaTags": {
+        "importantShort": "重要",
+        "markedImportant": "重要问答",
+        "markImportant": "标记为重要",
+        "unmarkImportant": "取消重要标记",
+        "editTags": "编辑归类标签",
+        "categoryLabel": "归类标签",
+        "inputPlaceholder": "输入归类标签…",
+        "addTag": "添加标签",
+        "removeTag": "移除 {{tag}}"
+      },
       "railImageMessage": "图片附件",
       "railEmptyMessage": "消息",
       "railFilterPlaceholder": "筛选你的消息",

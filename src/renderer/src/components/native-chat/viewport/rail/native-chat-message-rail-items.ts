@@ -41,6 +41,10 @@ export type NativeChatRailItem = {
   turnKey?: string
   /** In a forked chat: 'parent' for inherited prompts before the fork divider, 'fork' for new prompts after it. */
   forkSegment?: 'parent' | 'fork'
+  /** Marked important by the user: renders yellow in the rail regardless of fork shape. */
+  important?: boolean
+  /** User-assigned category tags for organizing historical Q&As. */
+  tags?: readonly string[]
 }
 
 /** A user message older than the loaded window, oldest first. */
@@ -192,6 +196,29 @@ export function mergeNativeChatRailOutline(
         : entry
     )
   return unloaded.length === 0 ? loaded : [...unloaded, ...loaded]
+}
+
+/** Overlay persisted Q&A importance and category tags onto rail items without rebuilding unchanged entries. */
+export function applyNativeChatRailQaTags(
+  items: readonly NativeChatRailItem[],
+  qaTags: Readonly<Record<string, { important: boolean; tags: readonly string[] }>>
+): readonly NativeChatRailItem[] {
+  let changed = false
+  const next = items.map((item) => {
+    const record = qaTags[item.id]
+    const important = record?.important === true ? true : undefined
+    const tags = record && record.tags.length > 0 ? record.tags : undefined
+    if (item.important === important && item.tags === tags) {
+      return item
+    }
+    changed = true
+    return {
+      ...item,
+      ...(important ? { important } : { important: undefined }),
+      ...(tags ? { tags } : { tags: undefined })
+    }
+  })
+  return changed ? next : items
 }
 
 /** Sample evenly while keeping both ends, the active tick and every focused/previewed tick. */

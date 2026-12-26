@@ -24002,6 +24002,17 @@
       "loadEarlierRetry": "重試",
       "loadingEarlierMessages": "正在載入更早的訊息…",
       "railLabel": "你的訊息",
+      "qaTags": {
+        "importantShort": "重要",
+        "markedImportant": "重要問答",
+        "markImportant": "標記為重要",
+        "unmarkImportant": "取消重要標記",
+        "editTags": "編輯歸類標籤",
+        "categoryLabel": "歸類標籤",
+        "inputPlaceholder": "輸入歸類標籤…",
+        "addTag": "新增標籤",
+        "removeTag": "移除 {{tag}}"
+      },
       "railImageMessage": "圖片附件",
       "railEmptyMessage": "訊息",
       "railFilterPlaceholder": "篩選你的訊息",

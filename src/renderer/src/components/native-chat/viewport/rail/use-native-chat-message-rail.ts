@@ -9,6 +9,7 @@ import { flushSync } from 'react-dom'
 import { findActiveNativeChatRailItem } from './native-chat-active-rail-item'
 import { ALIGN_ARRIVED_PX } from '../virtualization/use-native-chat-viewport-align'
 import {
+  applyNativeChatRailQaTags,
   buildNativeChatRailItems,
   hasNativeChatForkDividerSlot,
   mergeNativeChatRailOutline,
@@ -22,6 +23,7 @@ import {
 } from './native-chat-message-rail-items'
 import type { NativeChatTranscriptSlot } from '../../conversation/slots/native-chat-transcript-slots'
 import type { NativeChatTranscriptWindow } from '../virtualization/native-chat-transcript-window-types'
+import { useNativeChatQaTagsSnapshot } from '@/store/native-chat/qa-tags/native-chat-qa-tags-store'
 
 export const NATIVE_CHAT_RAIL_IDLE_MS = 120
 
@@ -81,11 +83,16 @@ export function useNativeChatMessageRail({
   useEffect(() => {
     previousItemsRef.current = loadedItems
   }, [loadedItems])
+  const qaTags = useNativeChatQaTagsSnapshot()
   const hasForkDivider = useMemo(() => hasNativeChatForkDividerSlot(laidOut), [laidOut])
   const unloadedDefaultForkSegment = isForkedChat || hasForkDivider ? 'parent' : undefined
-  const items = useMemo(
+  const mergedItems = useMemo(
     () => mergeNativeChatRailOutline(outline, loadedItems, unloadedDefaultForkSegment),
     [outline, loadedItems, unloadedDefaultForkSegment]
+  )
+  const items = useMemo(
+    () => applyNativeChatRailQaTags(mergedItems, qaTags),
+    [mergedItems, qaTags]
   )
 
   // Read fresh per-frame arrays through refs so scroll listeners and idle timers stay subscribed.

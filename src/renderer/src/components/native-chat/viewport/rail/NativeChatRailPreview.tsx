@@ -16,6 +16,7 @@ import type { NativeChatRailItem } from './native-chat-message-rail-items'
 import { nativeChatRailItemLabel } from './native-chat-rail-item-label'
 import { NativeChatRailSearch, type RailSearch } from './NativeChatRailSearch'
 import { nativeChatRailRowDisplay, type NativeChatRailResult } from './native-chat-rail-filter'
+import { NativeChatRailQaTagBadges } from './NativeChatRailQaTagBadges'
 
 const NEIGHBORS = 3
 const ROW = 6
@@ -370,6 +371,7 @@ function PreviewReel({
                       <span className="line-clamp-2 text-sm leading-snug font-medium">
                         {label(message, active ? index : slide.index)}
                       </span>
+                      <NativeChatRailQaTagBadges item={message} />
                       {(excerpt || search) && (
                         <span className="flex items-end gap-2 text-xs text-muted-foreground">
                           <span className="line-clamp-2 min-w-0 flex-1 wrap-anywhere">

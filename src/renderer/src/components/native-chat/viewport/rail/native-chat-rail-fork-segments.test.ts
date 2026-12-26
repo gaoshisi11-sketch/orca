@@ -6,10 +6,23 @@ import { nativeChatPromptClaimsShortcut } from '../../../../../../shared/keybind
 import type { NativeChatMessage } from '../../../../../../shared/native-chat/native-chat-types'
 import type { NativeChatTranscriptSlot } from '../../conversation/slots/native-chat-transcript-slots'
 import {
+  applyNativeChatRailQaTags,
   buildNativeChatRailItems,
   mergeNativeChatRailOutline
 } from './native-chat-message-rail-items'
+import { filterNativeChatRailItems } from './native-chat-rail-filter'
+import {
+  nativeChatRailActiveTickClass,
+  nativeChatRailForkBoundaryIds
+} from './native-chat-rail-fork-style'
 import { selectStructuredRailOutline } from './structured-agent-session-rail-outline'
+import {
+  addNativeChatQaCategoryTag,
+  clearNativeChatQaTagsForTests,
+  readNativeChatQaTag,
+  removeNativeChatQaCategoryTag,
+  toggleNativeChatQaImportant
+} from '@/store/native-chat/qa-tags/native-chat-qa-tags-store'
 
 function userSlot(id: string, text: string): NativeChatTranscriptSlot {
   const message: NativeChatMessage = {
@@ -161,5 +174,48 @@ describe('forked chat rail segments and parent shortcut', () => {
     }
     expect(keybindingMatchesAction('chat.openForkParent', input, 'darwin')).toBe(true)
     expect(nativeChatPromptClaimsShortcut(input, 'darwin', 'chat.openForkParent', true)).toBe(false)
+  })
+
+  it('persists Q&A importance and category tags, highlights both parent dots and fork bars in yellow, and filters by tag', () => {
+    clearNativeChatQaTagsForTests()
+    expect(toggleNativeChatQaImportant('u1')).toBe(true)
+    addNativeChatQaCategoryTag('u3', '核心结论')
+    expect(toggleNativeChatQaImportant('u3')).toBe(true)
+    expect(readNativeChatQaTag('u3')).toMatchObject({ important: true, tags: ['核心结论'] })
+
+    const slots = [
+      userSlot('u1', 'Parent question'),
+      forkDividerSlot(),
+      userSlot('u2', 'Fork normal question'),
+      userSlot('u3', 'Fork important question')
+    ]
+    const base = buildNativeChatRailItems(slots)
+    const tagged = applyNativeChatRailQaTags(base, {
+      u1: readNativeChatQaTag('u1')!,
+      u3: readNativeChatQaTag('u3')!
+    })
+    expect(tagged.map((item) => [item.id, item.forkSegment, item.important, item.tags])).toEqual([
+      ['u1', 'parent', true, undefined],
+      ['u2', 'fork', undefined, undefined],
+      ['u3', 'fork', true, ['核心结论']]
+    ])
+    expect(nativeChatRailForkBoundaryIds(tagged)).toEqual(['u2', 'u1', 'u3'])
+    expect(nativeChatRailActiveTickClass('parent', true, false, true)).toContain(
+      'bg-rail-important-tick'
+    )
+    expect(nativeChatRailActiveTickClass('fork', true, false, true)).toContain(
+      'bg-rail-important-tick'
+    )
+    expect(nativeChatRailActiveTickClass('fork', true, false, false)).not.toContain(
+      'bg-rail-important-tick'
+    )
+
+    expect(filterNativeChatRailItems(tagged, '核心结论').map((r) => r.item.id)).toEqual(['u3'])
+    expect(filterNativeChatRailItems(tagged, '重要').map((r) => r.item.id)).toEqual(['u1', 'u3'])
+
+    removeNativeChatQaCategoryTag('u3', '核心结论')
+    expect(toggleNativeChatQaImportant('u3')).toBe(false)
+    expect(readNativeChatQaTag('u3')).toBeNull()
+    clearNativeChatQaTagsForTests()
   })
 })

@@ -15,6 +15,10 @@ import type { NativeChatRewindSurface } from '../actions/use-native-chat-rewind-
 import { NativeChatUserMessageBody } from './NativeChatUserMessageBody'
 import { NativeChatCopyButton } from '../actions/NativeChatCopyButton'
 import { NativeChatReplyAction } from '../actions/NativeChatReplyAction'
+import {
+  NativeChatQaTagActions,
+  NativeChatQaTagStrip
+} from '../actions/NativeChatQaTagActions'
 import { NativeChatReplyQuoteChip } from '../../composer/reply/NativeChatReplyQuoteChip'
 import { nativeChatReplyQuoteOf } from '@/store/native-chat/replies/native-chat-reply-quote'
 import { NativeChatMessageTimestamp } from './NativeChatMessageTimestamp'
@@ -66,6 +70,7 @@ function UserMessageMeta({
       {markdown && replyable ? (
         <NativeChatReplyAction source={{ messageId, author: 'user', text: markdown }} />
       ) : null}
+      {replyable ? <NativeChatQaTagActions messageId={messageId} /> : null}
       <NativeChatMessageTimestamp timestamp={timestamp} focusable />
       {rewind ? <NativeChatRewindAction itemId={rewind.itemId} rewind={rewind.surface} /> : null}
     </div>
@@ -278,6 +283,7 @@ export function NativeChatUserMessageRow({
             : t('components.native-chat.steer.notAnswered', 'Not answered')}
         </p>
       ) : null}
+      {!from && replyable ? <NativeChatQaTagStrip messageId={message.id} /> : null}
       {showsMeta ? (
         <UserMessageMeta
           markdown={markdown}
