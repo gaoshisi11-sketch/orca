@@ -15,10 +15,7 @@ import type { NativeChatRewindSurface } from '../actions/use-native-chat-rewind-
 import { NativeChatUserMessageBody } from './NativeChatUserMessageBody'
 import { NativeChatCopyButton } from '../actions/NativeChatCopyButton'
 import { NativeChatReplyAction } from '../actions/NativeChatReplyAction'
-import {
-  NativeChatQaTagActions,
-  NativeChatQaTagStrip
-} from '../actions/NativeChatQaTagActions'
+import { NativeChatQaTagActions, NativeChatQaTagStrip } from '../actions/NativeChatQaTagActions'
 import { NativeChatReplyQuoteChip } from '../../composer/reply/NativeChatReplyQuoteChip'
 import { nativeChatReplyQuoteOf } from '@/store/native-chat/replies/native-chat-reply-quote'
 import { NativeChatMessageTimestamp } from './NativeChatMessageTimestamp'

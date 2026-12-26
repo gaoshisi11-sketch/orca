@@ -90,10 +90,7 @@ export function useNativeChatMessageRail({
     () => mergeNativeChatRailOutline(outline, loadedItems, unloadedDefaultForkSegment),
     [outline, loadedItems, unloadedDefaultForkSegment]
   )
-  const items = useMemo(
-    () => applyNativeChatRailQaTags(mergedItems, qaTags),
-    [mergedItems, qaTags]
-  )
+  const items = useMemo(() => applyNativeChatRailQaTags(mergedItems, qaTags), [mergedItems, qaTags])
 
   // Read fresh per-frame arrays through refs so scroll listeners and idle timers stay subscribed.
   const itemsRef = useRef(items)
