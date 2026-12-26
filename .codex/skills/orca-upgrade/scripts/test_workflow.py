@@ -1,4 +1,5 @@
 """Run with python3 -B scripts/test_workflow.py on macOS. No live apps or network."""
+import json
 import os
 from pathlib import Path
 import plistlib
@@ -34,6 +35,7 @@ class TestRelease(unittest.TestCase):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         home = Path(tmp.name).resolve()
+        self.home = home
         self.root = home / 'repo'
         self.root.mkdir()
         self.addCleanup(os.chdir, Path.cwd())
@@ -42,22 +44,24 @@ class TestRelease(unittest.TestCase):
         self.previous = app(self.installed, 'old')
         self.backup = self.root / 'backup.noindex/Orca-official.app'
         self.original = app(self.backup, 'official')
+        self.gate_bases = []
         for ctx in (patch.dict(os.environ, HOME=str(home), GIT_CONFIG_NOSYSTEM='1',
                                GIT_ALLOW_PROTOCOL='file', GIT_CONFIG_GLOBAL='/dev/null'),
                     patch.object(bundles, 'APP', self.installed),
                     patch.object(bundles, 'official', bundles.identity),
                     patch.object(upgrade.build, 'build', fake_build),
-                    patch.object(release, 'gate', lambda base: None)):
+                    patch.object(release, 'gate', lambda base: self.gate_bases.append(base))):
             ctx.start()
             self.addCleanup(ctx.stop)
         git = release.git
         git('init', '-q', '-b', release.BRANCH)
         git('config', 'user.name', 'Fixture')
         git('config', 'user.email', 'fixture@example.invalid')
-        Path('.gitignore').write_text('dist/\n')
+        Path('.gitignore').write_text('dist/\nsrc/**/*.d.ts\n')
+        Path('package.json').write_text(json.dumps({'version': '1.4.214'}))
         self.file = Path('example.txt')
         self.file.write_text('one')
-        git('add', 'example.txt', '.gitignore')
+        git('add', 'example.txt', '.gitignore', 'package.json')
         git('commit', '-qm', 'base')
         self.base = git('rev-parse', 'HEAD')
         git('init', '-q', '--bare', str(home/'remote'))
@@ -77,6 +81,29 @@ class TestRelease(unittest.TestCase):
         self.flow = upgrade.Workflow(self.root)
         self.flow.load()
         return self.flow
+
+    def _seed_upstream(self, upstream_changes):
+        """Create an upstream bare repo branched from self.base with commits, fetched as origin/main."""
+        git = release.git
+        up_work = self.home / 'upstream-work'
+        up_bare = self.home / 'upstream.git'
+        git('init', '-q', '--bare', str(up_bare))
+        git('clone', '-q', str(self.root), str(up_work))
+        subprocess.run(['git', '-C', str(up_work), 'checkout', '-q', '-b', 'main', self.base], check=True)
+        subprocess.run(['git', '-C', str(up_work), 'config', 'user.name', 'Upstream'], check=True)
+        subprocess.run(['git', '-C', str(up_work), 'config', 'user.email', 'up@example.invalid'], check=True)
+        for msg, files in upstream_changes:
+            for rel, content in files.items():
+                p = up_work / rel
+                p.parent.mkdir(parents=True, exist_ok=True)
+                p.write_text(content)
+                subprocess.run(['git', '-C', str(up_work), 'add', '-f', rel], check=True)
+            subprocess.run(['git', '-C', str(up_work), 'commit', '-qm', msg], check=True)
+        subprocess.run(['git', '-C', str(up_work), 'push', '-q', str(up_bare), 'main:refs/heads/main'], check=True)
+        if 'origin' not in git('remote').splitlines():
+            git('remote', 'add', 'origin', str(up_bare))
+        git('fetch', '-q', 'origin', 'main')
+        return git('rev-parse', 'origin/main')
 
     def test_approval_and_tampering(self):
         with self.assertRaises(ValueError):
@@ -163,6 +190,98 @@ class TestRelease(unittest.TestCase):
         self.assertFalse(self.flow.app().exists())
         self.assertEqual(bundles.identity(self.installed), self.flow.state['digest'])
         self.assertEqual(bundles.identity(self.backup), self.original)
+
+    def test_sync_check_and_merge_release(self):
+        git = release.git
+        self.reload().approve(self.token)
+        custom_head = git('rev-parse', 'HEAD')
+        upstream_head = self._seed_upstream([
+            ('feat: upstream feature A', {
+                'upstream_a.txt': 'a\n',
+                'src/types/upstream-ignored.d.ts': 'export {}\n',
+            }),
+            ('chore: bump version', {'package.json': json.dumps({'version': '1.4.325'})}),
+        ])
+        with patch.object(release, 'check_upstream_route', lambda: 'origin'):
+            info = release.upstream_info()
+            self.assertEqual(info['old_base'], self.base)
+            self.assertEqual(info['new_base'], upstream_head)
+            self.assertEqual(info['count'], 2)
+            self.assertTrue(info['dry_run_clean'])
+            self.assertEqual(info['overlapping_files'], [])
+            expected_title = (
+                f"同步官方底座至 v1.4.325@{upstream_head[:8]}"
+                f"（较原底座 {self.base[:8]} 新增 2 处更新）"
+            )
+            self.assertEqual(info['suggested_title'], expected_title)
+
+            self.reload().begin_sync()
+            self.assertEqual(self.flow.state['mode'], 'sync')
+            self.assertEqual(self.flow.state['title'], expected_title)
+
+            with self.assertRaises(ValueError):
+                self.reload().prepare([], [])
+            subprocess.run(['git', 'merge', '--no-commit', '--no-ff', upstream_head], check=True)
+            with self.assertRaises(ValueError):
+                self.reload().prepare(['upstream_a.txt'], [])
+
+            self.gate_bases.clear()
+            self.reload().prepare([], [])
+            sync_token = self.flow.state['id']
+            self.reload().approve(sync_token)
+
+        self.assertEqual(self.flow.state['phase'], 'installed')
+        self.assertEqual(git('log', '-1', '--format=%P'), f'{custom_head} {upstream_head}')
+        self.assertEqual(git('log', '-1', '--format=%s'), expected_title)
+        self.assertEqual(self.gate_bases, [upstream_head])
+        self.assertEqual(release.remote_head('mine'), git('rev-parse', 'HEAD'))
+        self.assertEqual(Path('example.txt').read_text(), 'two')
+        self.assertEqual(Path('upstream_a.txt').read_text(), 'a\n')
+        self.assertEqual(Path('src/types/upstream-ignored.d.ts').read_text(), 'export {}\n')
+        self.assertTrue(git('ls-tree', 'HEAD', 'src/types/upstream-ignored.d.ts'))
+        self.assertEqual(bundles.identity(self.installed), self.flow.state['digest'])
+
+    def test_sync_rejects_conflicts_and_tampering_and_allows_unpushed_ancestor(self):
+        git = release.git
+        self.reload().approve(self.token)
+        # Simulate an unpushed local skill commit ahead of mine/custom-fork-nav
+        Path('.codex/skills/orca-upgrade').mkdir(parents=True, exist_ok=True)
+        Path('.codex/skills/orca-upgrade/note.txt').write_text('updated skill\n')
+        git('add', '.codex/skills/orca-upgrade/note.txt')
+        git('commit', '-qm', '更新技能')
+        local_head = git('rev-parse', 'HEAD')
+        upstream_head = self._seed_upstream([
+            ('feat: conflicting edit', {'example.txt': 'upstream-conflict\n'}),
+        ])
+        with patch.object(release, 'check_upstream_route', lambda: 'origin'):
+            info = release.upstream_info()
+            self.assertFalse(info['dry_run_clean'])
+            self.assertEqual(info['overlapping_files'], ['example.txt'])
+            self.assertEqual(info['dry_run_conflicts'], ['example.txt'])
+
+            self.reload().begin_sync()
+            res = subprocess.run(['git', 'merge', '--no-commit', '--no-ff', upstream_head],
+                                 capture_output=True, text=True)
+            self.assertNotEqual(res.returncode, 0)
+            with self.assertRaises(ValueError):
+                self.reload().prepare([], [])
+            # Resolve conflict cleanly
+            self.file.write_text('resolved-both\n')
+            git('add', 'example.txt')
+            self.reload().prepare([], [])
+            sync_token = self.flow.state['id']
+            # Tamper after prepare must fail approve
+            self.file.write_text('tampered\n')
+            with self.assertRaises(ValueError):
+                self.reload().approve(sync_token)
+            # Re-prepare and approve succeeds, pushing both local_head and merge commit cleanly
+            self.file.write_text('resolved-both\n')
+            self.reload().prepare([], [])
+            self.reload().approve(self.flow.state['id'])
+
+        self.assertEqual(self.flow.state['phase'], 'installed')
+        self.assertEqual(git('log', '-1', '--format=%P'), f'{local_head} {upstream_head}')
+        self.assertEqual(release.remote_head('mine'), git('rev-parse', 'HEAD'))
 
 
 if __name__ == '__main__':

@@ -1,4 +1,6 @@
 interface:
   display_name: 'Orca 自用版迭代'
-  short_description: '开发并验证 Orca 功能，验收后推送、安装并清理旧版'
-  default_prompt: '使用 $orca-upgrade 开发或继续自用版 Orca 的功能迭代。'
+  short_description: '开发、同步官方上游并验证 Orca 功能，验收后推送、安装并清理旧版'
+  default_prompt: '使用 $orca-upgrade 开发、同步官方上游或继续自用版 Orca 的功能迭代。'
+policy:
+  allow_implicit_invocation: false
