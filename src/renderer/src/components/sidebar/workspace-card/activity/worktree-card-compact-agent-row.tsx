@@ -219,10 +219,10 @@ export const CompactAgentRow = React.memo(function CompactAgentRow({
   const timestamp =
     at === null ? null : <CompactAgentTime at={at} highlighted={highlighted} now={fixedNow} />
 
-  // Focused fills wash out muted text; brighten the lead while preserving unread emphasis.
+  // Focused fills wash out muted text; brighten and subtly weight the lead while preserving unread emphasis.
   const leadClassName = cn(
     isUnvisited ? 'font-semibold text-foreground' : 'font-normal text-foreground/80',
-    highlighted && !isUnvisited && 'text-foreground'
+    highlighted && !isUnvisited && 'font-medium text-foreground'
   )
 
   const modelChip =
@@ -338,7 +338,7 @@ export const CompactAgentRow = React.memo(function CompactAgentRow({
     <div
       draggable={false}
       className={cn(
-        'compact-agent-row agent-disclosure-row group/compact-agent-row min-w-0 cursor-pointer rounded-sm px-1 text-[11px] leading-none',
+        'compact-agent-row agent-disclosure-row group/compact-agent-row relative min-w-0 cursor-pointer rounded-md pl-2 pr-1.5 text-[11px] leading-none',
         'text-muted-foreground worktree-agent-row-hover',
         hasChildDisclosure && 'worktree-agent-lineage-parent-row',
         isLineageChild && 'worktree-agent-lineage-child-row',

@@ -3695,12 +3695,40 @@ html.native-shell body > .status-bar-change-notice-card {
 }
 
 .worktree-agent-row-hover[data-focused-agent-pane='true'] {
-  /* Mix sidebar-foreground into faint light-mode accent, retaining enough contrast for muted timestamps. */
-  background: color-mix(in srgb, var(--sidebar-foreground) 12%, var(--sidebar-accent));
+  /* High-contrast neutral capsule + left indicator bar so the active chat stands out clearly on the active card. */
+  background: color-mix(
+    in srgb,
+    var(--worktree-sidebar-foreground) 16%,
+    var(--worktree-sidebar-accent)
+  );
+  box-shadow: inset 0 0 0 1px
+    color-mix(in srgb, var(--worktree-sidebar-foreground) 16%, transparent);
 }
 
 .dark .worktree-agent-row-hover[data-focused-agent-pane='true'] {
-  background: color-mix(in srgb, var(--accent) 70%, transparent);
+  background: color-mix(
+    in srgb,
+    var(--worktree-sidebar-foreground) 19%,
+    var(--worktree-sidebar-accent)
+  );
+  box-shadow: inset 0 0 0 1px
+    color-mix(in srgb, var(--worktree-sidebar-foreground) 18%, transparent);
+}
+
+.worktree-agent-row-hover[data-focused-agent-pane='true']::after {
+  content: '';
+  position: absolute;
+  inset-inline-start: 2px;
+  top: 4px;
+  bottom: 4px;
+  width: 2.5px;
+  border-radius: 9999px;
+  background: color-mix(in srgb, var(--worktree-sidebar-foreground) 75%, transparent);
+  pointer-events: none;
+}
+
+.dark .worktree-agent-row-hover[data-focused-agent-pane='true']::after {
+  background: color-mix(in srgb, var(--worktree-sidebar-foreground) 85%, transparent);
 }
 
 /* Why: one-shot sidebar education cards need stronger separation than
@@ -3861,7 +3889,9 @@ html.native-shell body > .status-bar-change-notice-card {
     inset 0 0 0 1px color-mix(in srgb, var(--sidebar-foreground) 10%, transparent);
 }
 
-.worktree-agent-lineage-parent-row.worktree-agent-row-hover:hover {
+.worktree-agent-lineage-parent-row.worktree-agent-row-hover:not(
+    [data-focused-agent-pane='true']
+  ):hover {
   background: color-mix(in srgb, var(--sidebar-foreground) 6%, var(--sidebar));
 }
 
@@ -3872,7 +3902,10 @@ html.native-shell body > .status-bar-change-notice-card {
     inset 0 0 0 1px color-mix(in srgb, var(--accent) 22%, transparent);
 }
 
-.dark .worktree-agent-lineage-parent-row.worktree-agent-row-hover:hover {
+.dark
+  .worktree-agent-lineage-parent-row.worktree-agent-row-hover:not(
+    [data-focused-agent-pane='true']
+  ):hover {
   background: color-mix(in srgb, var(--accent) 30%, var(--sidebar));
 }
 
@@ -3882,7 +3915,9 @@ html.native-shell body > .status-bar-change-notice-card {
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--sidebar-foreground) 7%, transparent);
 }
 
-.worktree-agent-lineage-child-row.worktree-agent-row-hover:hover {
+.worktree-agent-lineage-child-row.worktree-agent-row-hover:not(
+    [data-focused-agent-pane='true']
+  ):hover {
   background: color-mix(in srgb, var(--sidebar-foreground) 4%, var(--sidebar));
 }
 
@@ -3900,7 +3935,10 @@ html.native-shell body > .status-bar-change-notice-card {
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 16%, transparent);
 }
 
-.dark .worktree-agent-lineage-child-row.worktree-agent-row-hover:hover {
+.dark
+  .worktree-agent-lineage-child-row.worktree-agent-row-hover:not(
+    [data-focused-agent-pane='true']
+  ):hover {
   background: color-mix(in srgb, var(--accent) 18%, var(--sidebar));
 }
 
@@ -4281,21 +4319,37 @@ svg.stale-review-shimmer {
 }
 
 [data-compact-agent-list='true']
-  .compact-agent-row.worktree-agent-lineage-parent-row.worktree-agent-row-hover:hover,
+  .compact-agent-row.worktree-agent-lineage-parent-row.worktree-agent-row-hover:not(
+    [data-focused-agent-pane='true']
+  ):hover,
 [data-compact-agent-list='true']
-  .compact-agent-row.worktree-agent-lineage-child-row.worktree-agent-row-hover:hover {
+  .compact-agent-row.worktree-agent-lineage-child-row.worktree-agent-row-hover:not(
+    [data-focused-agent-pane='true']
+  ):hover {
   background: var(--worktree-sidebar-accent);
 }
 
 [data-compact-agent-list='true']
   .compact-agent-row.worktree-agent-row-hover[data-focused-agent-pane='true'] {
-  background: color-mix(in srgb, var(--sidebar-foreground) 12%, var(--sidebar-accent));
+  background: color-mix(
+    in srgb,
+    var(--worktree-sidebar-foreground) 16%,
+    var(--worktree-sidebar-accent)
+  );
+  box-shadow: inset 0 0 0 1px
+    color-mix(in srgb, var(--worktree-sidebar-foreground) 16%, transparent);
 }
 
 .dark
   [data-compact-agent-list='true']
   .compact-agent-row.worktree-agent-row-hover[data-focused-agent-pane='true'] {
-  background: color-mix(in srgb, var(--accent) 70%, transparent);
+  background: color-mix(
+    in srgb,
+    var(--worktree-sidebar-foreground) 19%,
+    var(--worktree-sidebar-accent)
+  );
+  box-shadow: inset 0 0 0 1px
+    color-mix(in srgb, var(--worktree-sidebar-foreground) 18%, transparent);
 }
 
 [data-compact-agent-list='true'] .worktree-agent-lineage-children {

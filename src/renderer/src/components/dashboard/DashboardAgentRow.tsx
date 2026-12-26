@@ -251,7 +251,7 @@ const DashboardAgentRow = React.memo(function DashboardAgentRow({
         expanded ? 'h-auto whitespace-pre-wrap break-words' : 'h-[1lh] truncate',
         isUnvisited ? 'font-semibold text-foreground' : 'font-normal text-muted-foreground',
         // Why: the selected-row fill washes out muted text — keep it readable.
-        highlighted && !isUnvisited && 'text-foreground/90'
+        highlighted && !isUnvisited && 'font-medium text-foreground'
       )}
       title={displayLabel}
     >
@@ -279,7 +279,7 @@ const DashboardAgentRow = React.memo(function DashboardAgentRow({
         'agent-disclosure-row group/agent-row relative -ml-2 flex flex-col py-1',
         isLineageChild ? 'pl-5 pr-2' : 'px-2',
         // Why: hover wash stays softer than the enclosing card's highlight.
-        'cursor-pointer rounded-sm worktree-agent-row-hover',
+        'cursor-pointer rounded-md worktree-agent-row-hover',
         hasChildDisclosure && 'worktree-agent-lineage-parent-row',
         isLineageChild && 'worktree-agent-lineage-child-row',
         sendTargetStatus === 'sending' && 'cursor-progress opacity-75',
