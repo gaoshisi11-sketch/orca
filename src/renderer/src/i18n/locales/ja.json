@@ -17196,6 +17196,8 @@
             "transcriptsSkippedCount_one": "{{count}} 件のトランスクリプトをスキップ"
           },
           "AiVaultPanelControls": {
+            "currentWorkspaceOnly": "現在のワークスペースのみ",
+            "includeSubdirectories": "サブディレクトリを含める",
             "scanningSessions": "セッションをスキャンしています",
             "scopeAriaLabel": "セッション履歴の範囲: {{value0}}",
             "currentWorkspaceLower": "現在のワークスペース",

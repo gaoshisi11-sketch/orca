@@ -21,6 +21,8 @@ type AiVaultPanelHeaderProps = {
   activeWorktreePath: string | null
   activeProjectKey: string | null
   scope: AiVaultScope
+  includeSubdirectories: boolean
+  onIncludeSubdirectoriesChange: (include: boolean) => void
   executionHostScope: ExecutionHostScope
   hostScopeOptions: readonly AiVaultHostScopeOption[]
   agents: readonly AiVaultAgent[]
@@ -53,6 +55,8 @@ export function AiVaultPanelHeader({
   activeWorktreePath,
   activeProjectKey,
   scope,
+  includeSubdirectories,
+  onIncludeSubdirectoriesChange,
   executionHostScope,
   hostScopeOptions,
   agents,
@@ -150,6 +154,8 @@ export function AiVaultPanelHeader({
       <div className="mt-2">
         <VaultScopeSwitch
           scope={scope}
+          includeSubdirectories={includeSubdirectories}
+          onIncludeSubdirectoriesChange={onIncludeSubdirectoriesChange}
           workspaceAvailable={Boolean(activeWorktreePath)}
           projectAvailable={Boolean(activeProjectKey)}
           onScopeChange={onScopeChange}

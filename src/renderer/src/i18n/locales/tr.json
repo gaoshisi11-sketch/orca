@@ -18252,6 +18252,8 @@
             "transcriptsSkippedCount_one": "{{count}} transkript atlandı"
           },
           "AiVaultPanelControls": {
+            "currentWorkspaceOnly": "Geçerli çalışma alanı",
+            "includeSubdirectories": "Alt dizinleri dahil et",
             "scanningSessions": "Oturumlar taranıyor",
             "scopeAriaLabel": "Oturum Geçmişi kapsamı: {{value0}}",
             "currentWorkspaceLower": "mevcut çalışma alanı",

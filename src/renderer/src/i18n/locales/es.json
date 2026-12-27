@@ -17490,6 +17490,8 @@
             "transcriptsSkippedCount_many": "{{count}} transcripciones omitidas"
           },
           "AiVaultPanelControls": {
+            "currentWorkspaceOnly": "Espacio de trabajo actual",
+            "includeSubdirectories": "Incluir subdirectorios",
             "scanningSessions": "Buscando sesiones",
             "scopeAriaLabel": "Ámbito del historial de sesiones: {{value0}}",
             "currentWorkspaceLower": "espacio de trabajo actual",

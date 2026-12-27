@@ -29,6 +29,8 @@ const DEMO_HEADER_PROPS = {
   activeWorktreePath: '/demo',
   activeProjectKey: 'demo',
   scope: 'all',
+  includeSubdirectories: false,
+  onIncludeSubdirectoriesChange: noop,
   executionHostScope: LOCAL_EXECUTION_HOST_ID,
   hostScopeOptions: [{ id: LOCAL_EXECUTION_HOST_ID, label: getLocalExecutionHostLabel() }],
   agents: AI_VAULT_AGENTS,

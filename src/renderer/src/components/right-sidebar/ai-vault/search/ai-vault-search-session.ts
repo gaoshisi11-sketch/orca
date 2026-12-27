@@ -3,6 +3,7 @@ import type { AiVaultSearchHit } from '../../../../../../shared/ai-vault/search/
 import type { AiVaultSession } from '../../../../../../shared/ai-vault/contracts/ai-vault-types'
 import type { ExecutionHostId } from '../../../../../../shared/execution-host/execution-host'
 import { withAiVaultSessionCwdAliases } from '../../../../../../shared/ai-vault/scanning/ai-vault-session-cwd-aliases'
+import type { AiVaultPanelWorkspace } from '../scope/ai-vault-panel-workspace'
 import type { AiVaultPanelListMode } from '../session-list/ai-vault-session-filters'
 
 export function aiVaultSearchHitToSession(
@@ -107,18 +108,39 @@ export function useAiVaultPanelSearchSessions(
     replyHasNoText: boolean
     sessions: AiVaultSession[]
   },
-  history: readonly AiVaultSession[]
+  allHistory: readonly AiVaultSession[],
+  exactWorkspace: Required<AiVaultPanelWorkspace> | null
 ) {
+  const workspaceId = exactWorkspace?.worktreeId
+  const hostId = exactWorkspace?.executionHostId
+  // A matching path alone cannot distinguish workspaces sharing one directory.
+  const ownsSession = useMemo(
+    () =>
+      workspaceId === undefined
+        ? null
+        : (row: AiVaultSession) =>
+            row.executionHostId === hostId && row.structuredSession?.workspaceId === workspaceId,
+    [hostId, workspaceId]
+  )
+  const history = useMemo(
+    () => (ownsSession ? allHistory.filter(ownsSession) : allHistory),
+    [allHistory, ownsSession]
+  )
   const searchSessions = useMemo(
-    () => withAiVaultHistoryPreviews(search.sessions, history),
-    [history, search.sessions]
+    () =>
+      withAiVaultHistoryPreviews(
+        ownsSession ? search.sessions.filter(ownsSession) : search.sessions,
+        history
+      ),
+    [history, search.sessions, ownsSession]
   )
   // Until this query's first reply, older hits stay dimmed or, with none, title matches fill the wait.
   const waitingForHits = search.searching && search.loading && !search.answered
   // An empty reply keeps those title matches (#47055); hits removed by a delete don't bring them back.
   // Hits found by title alone are no reason to dim the list: the local matches fill the wait too.
   const searchTitles =
-    (search.hits.length === 0 && (waitingForHits || search.replyEmpty)) ||
+    (searchSessions.length === 0 &&
+      (waitingForHits || search.replyEmpty || search.hits.length > 0)) ||
     (search.replyHasNoText && waitingForHits)
   const showHits = search.searching && !searchTitles
   // Hits found by title alone lead, and the local title-or-details matches still follow them.

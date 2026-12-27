@@ -17202,6 +17202,8 @@
             "transcriptsSkippedCount_other": "대화 기록 {{count}}개 건너뜀"
           },
           "AiVaultPanelControls": {
+            "currentWorkspaceOnly": "현재 작업 공간만",
+            "includeSubdirectories": "하위 디렉터리 포함",
             "scanningSessions": "세션 스캔 중",
             "scopeAriaLabel": "세션 기록 범위: {{value0}}",
             "currentWorkspaceLower": "현재 워크스페이스",

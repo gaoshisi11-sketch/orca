@@ -18383,6 +18383,8 @@
             "transcriptsSkippedCount_other": "{{count}} transcripts skipped"
           },
           "AiVaultPanelControls": {
+            "currentWorkspaceOnly": "Current workspace",
+            "includeSubdirectories": "Include subdirectories",
             "scanningSessions": "Scanning sessions",
             "scopeAriaLabel": "Session History scope: {{value0}}",
             "currentWorkspaceLower": "current workspace",

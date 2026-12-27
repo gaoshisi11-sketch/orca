@@ -2,6 +2,7 @@ import type React from 'react'
 import { refreshRuntimeEnvironmentCatalog } from '@/runtime/rpc/environment-revisions/runtime-environment-pairing-refresh'
 import {
   ArchiveRestore,
+  ChevronDown,
   ChevronRight,
   FolderOpen,
   ListFilter,
@@ -84,11 +85,15 @@ export function VaultGroupHeader({
 
 export function VaultScopeSwitch({
   scope,
+  includeSubdirectories,
+  onIncludeSubdirectoriesChange,
   workspaceAvailable,
   projectAvailable,
   onScopeChange
 }: {
   scope: AiVaultScope
+  includeSubdirectories: boolean
+  onIncludeSubdirectoriesChange: (include: boolean) => void
   workspaceAvailable: boolean
   projectAvailable: boolean
   onScopeChange: (scope: AiVaultScope) => void
@@ -98,6 +103,15 @@ export function VaultScopeSwitch({
     'auto.components.right.sidebar.AiVaultPanelControls.workspaceScope',
     'Workspace'
   )
+  const currentLabel = t(
+    'auto.components.right.sidebar.AiVaultPanelControls.currentWorkspaceOnly',
+    'Current workspace'
+  )
+  const directoriesLabel = t(
+    'auto.components.right.sidebar.AiVaultPanelControls.includeSubdirectories',
+    'Include subdirectories'
+  )
+  const modeLabel = includeSubdirectories ? directoriesLabel : currentLabel
   const projectLabel = t(
     'auto.components.right.sidebar.AiVaultPanelControls.projectScope',
     'Project'
@@ -121,10 +135,12 @@ export function VaultScopeSwitch({
         {
           value0:
             scope === 'workspace'
-              ? t(
-                  'auto.components.right.sidebar.AiVaultPanelControls.currentWorkspaceLower',
-                  'current workspace'
-                )
+              ? includeSubdirectories
+                ? directoriesLabel
+                : t(
+                    'auto.components.right.sidebar.AiVaultPanelControls.currentWorkspaceLower',
+                    'current workspace'
+                  )
               : scope === 'project'
                 ? t(
                     'auto.components.right.sidebar.AiVaultPanelControls.currentProjectLower',
@@ -137,14 +153,42 @@ export function VaultScopeSwitch({
         }
       )}
     >
-      <ToggleGroupItem
-        value="workspace"
-        disabled={!workspaceAvailable}
-        className={VAULT_SCOPE_TOGGLE_ITEM_CLASS}
-        title={workspaceLabel}
-      >
-        <span className="min-w-0 truncate">{workspaceLabel}</span>
-      </ToggleGroupItem>
+      <div className="relative flex min-w-0 grow basis-10">
+        <ToggleGroupItem
+          value="workspace"
+          disabled={!workspaceAvailable}
+          className={VAULT_SCOPE_TOGGLE_ITEM_CLASS}
+          title={modeLabel}
+        >
+          <span className="mr-4 min-w-0 truncate @max-[300px]/ai-vault:mr-3">{workspaceLabel}</span>
+        </ToggleGroupItem>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button
+              type="button"
+              variant="ghost-inset"
+              size="icon-xs"
+              disabled={!workspaceAvailable}
+              className="absolute right-0 top-0 z-20 h-7 w-6 @max-[300px]/ai-vault:w-5"
+              aria-label={`${workspaceLabel}: ${modeLabel}`}
+            >
+              <ChevronDown className="size-3" />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="center">
+            <DropdownMenuRadioGroup
+              value={includeSubdirectories ? 'directories' : 'current'}
+              onValueChange={(value) => {
+                onIncludeSubdirectoriesChange(value === 'directories')
+                onScopeChange('workspace')
+              }}
+            >
+              <DropdownMenuRadioItem value="current">{currentLabel}</DropdownMenuRadioItem>
+              <DropdownMenuRadioItem value="directories">{directoriesLabel}</DropdownMenuRadioItem>
+            </DropdownMenuRadioGroup>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </div>
       <ToggleGroupItem
         value="project"
         disabled={!projectAvailable}

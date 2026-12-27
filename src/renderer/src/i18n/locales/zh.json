@@ -17225,6 +17225,8 @@
             "transcriptsSkippedCount_one": "已跳过 {{count}} 条记录"
           },
           "AiVaultPanelControls": {
+            "currentWorkspaceOnly": "仅当前工作区",
+            "includeSubdirectories": "包含子目录",
             "scanningSessions": "正在扫描会话",
             "scopeAriaLabel": "会话历史范围：{{value0}}",
             "currentWorkspaceLower": "当前工作区",

@@ -1,4 +1,5 @@
 import { useMemo, useRef } from 'react'
+import { getWorktreeExecutionHostId } from '../../../../../../shared/execution-host/execution-host'
 import { useShallow } from '@/store/shallow'
 import { useAppStore } from '@/store/index'
 import { useAllWorktrees } from '@/store/slices/worktrees/listing/use-worktree-catalog'
@@ -57,6 +58,20 @@ import {
   selectWorktreesByRepo
 } from '@/store/workspaces/catalog/workspace-record-fields'
 
+function getExactWorkspace(
+  { worktree, repo }: ReturnType<typeof useAiVaultPanelWorkspace>,
+  workspace: AiVaultPanelProps['workspace']
+) {
+  if (!worktree) {
+    return null
+  }
+  return {
+    worktreeId: worktree.id,
+    executionHostId:
+      workspace?.executionHostId ?? getWorktreeExecutionHostId(worktree, repo ?? undefined)
+  }
+}
+
 export default function AiVaultPanel({
   ref,
   workspace,
@@ -68,11 +83,12 @@ export default function AiVaultPanel({
   resumeHere
 }: AiVaultPanelProps): React.JSX.Element {
   const t = useTranslate()
+  const panelWorkspace = useAiVaultPanelWorkspace(workspace)
   const {
     workspaceId: activeWorktreeId,
     worktree: activeWorktree,
     repo: activeRepo
-  } = useAiVaultPanelWorkspace(workspace)
+  } = panelWorkspace
   const repos = useRepos()
   const allWorktrees = useAllWorktrees()
   const projectHostSetupProjection = useProjectHostSetupProjection()
@@ -96,6 +112,8 @@ export default function AiVaultPanel({
     agents,
     sort,
     searchSort,
+    includeSubdirectories,
+    setIncludeSubdirectories,
     group,
     hideEmptySessions,
     sessionLimit,
@@ -112,7 +130,7 @@ export default function AiVaultPanel({
     useAiVaultPanelHostScope(activeWorktreeId ?? null, resumeTargetState)
   useAiVaultResumeCatalogs(executionHostScope)
   const activeWorktreePath = activeWorktree?.path ?? null
-  // Why: AI Vault ownership is cwd-based, so we must consider live worktrees across all repos.
+  // Directory mode also considers prior roots that no other live worktree has claimed.
   const activeWorktreePaths = useMemo(
     () => deriveAiVaultWorkspaceScopePaths(activeWorktree ?? null, allWorktrees),
     [activeWorktree, allWorktrees]
@@ -176,8 +194,12 @@ export default function AiVaultPanel({
     submitted: querySubmitted
   })
   const { searching, searchHits } = search
+  const exactWorkspace =
+    scope === 'workspace' && !includeSubdirectories
+      ? getExactWorkspace(panelWorkspace, workspace)
+      : null
   const { listMode, stale, sessions, titleFallback, resolverSessions } =
-    useAiVaultPanelSearchSessions(search, history)
+    useAiVaultPanelSearchSessions(search, history, exactWorkspace)
   const requestedScanKey = aiVaultLocalScanKey({
     scopePaths,
     scopeOnly: scope !== 'all',
@@ -235,7 +257,8 @@ export default function AiVaultPanel({
   const { filteredSessions, groups } = useAiVaultPanelSessions(sessions, listMode, group, {
     query,
     agents,
-    scope,
+    // Recorded ownership already scoped these rows, even if the conversation changed directories.
+    scope: exactWorkspace ? 'all' : scope,
     sort,
     activeWorktreePaths,
     activeProjectKey,
@@ -294,6 +317,8 @@ export default function AiVaultPanel({
         activeWorktreePath={activeWorktreePath}
         activeProjectKey={activeProjectKey}
         scope={scope}
+        includeSubdirectories={includeSubdirectories}
+        onIncludeSubdirectoriesChange={setIncludeSubdirectories}
         executionHostScope={executionHostScope}
         hostScopeOptions={hostScopeOptions}
         agents={agents}
@@ -341,9 +366,9 @@ export default function AiVaultPanel({
                 onChange={setSearchSort}
               />
             )
-          : sessions.length > 0 && (
+          : history.length > 0 && (
               <AiVaultSessionListBar
-                label={aiVaultSessionCountLabel(filteredSessions.length, sessions.length, t)}
+                label={aiVaultSessionCountLabel(filteredSessions.length, history.length, t)}
                 value={sort}
                 menu={aiVaultBrowseSortMenu(t)}
                 onChange={setSort}
@@ -363,7 +388,7 @@ export default function AiVaultPanel({
             loading={searching ? search.loading : loading}
             scopePending={!searching && scopePending}
             scanProgressShown={stripProgress !== null}
-            sessionsCount={searching ? filteredSessions.length : sessions.length}
+            sessionsCount={searching ? filteredSessions.length : history.length}
             filteredSessionsCount={filteredSessions.length}
             noAgentsSelected={agents.length === 0}
             error={error}
@@ -390,7 +415,7 @@ export default function AiVaultPanel({
         )}
         {!searching && (
           <AiVaultShowMoreSessionsRow
-            loaded={sessions.length + (scanResult?.hiddenRowCount ?? 0)}
+            loaded={history.length + (scanResult?.hiddenRowCount ?? 0)}
             loadedSessionLimit={loadedSessionLimit}
             loading={loading}
             sessionLimit={sessionLimit}

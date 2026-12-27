@@ -18339,6 +18339,8 @@
             "transcriptsSkippedCount_other": "{{count}} Transkripte übersprungen"
           },
           "AiVaultPanelControls": {
+            "currentWorkspaceOnly": "Aktueller Arbeitsbereich",
+            "includeSubdirectories": "Unterverzeichnisse einbeziehen",
             "scanningSessions": "Sitzungen werden durchsucht",
             "scopeAriaLabel": "Umfang des Sitzungsverlaufs: {{value0}}",
             "currentWorkspaceLower": "aktueller Arbeitsbereich",

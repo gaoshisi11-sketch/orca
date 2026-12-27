@@ -132,6 +132,8 @@ function updateDisabledAgents(update: (disabledAgents: AiVaultAgent[]) => AiVaul
 export function usePersistedAiVaultViewOptions(localAgents?: readonly AiVaultAgent[]): {
   agents: AiVaultAgent[]
   sort: AiVaultSort
+  includeSubdirectories: boolean
+  setIncludeSubdirectories: (include: boolean) => void
   searchSort: AiVaultSearchSort
   group: AiVaultGroup
   hideEmptySessions: boolean
@@ -148,6 +150,15 @@ export function usePersistedAiVaultViewOptions(localAgents?: readonly AiVaultAge
   // Build batched menu writes on the updated module copy rather than stale rendered options.
   const options = useSyncExternalStore(subscribe, getOptions)
 
+  const setIncludeSubdirectories = useCallback(
+    (includeSubdirectories: boolean) =>
+      updateOptions((current) =>
+        current.includeSubdirectories === includeSubdirectories
+          ? current
+          : { ...current, includeSubdirectories }
+      ),
+    []
+  )
   const setSort = useCallback(
     (sort: AiVaultSort) =>
       updateOptions((current) => (current.sort === sort ? current : { ...current, sort })),
@@ -220,6 +231,8 @@ export function usePersistedAiVaultViewOptions(localAgents?: readonly AiVaultAge
   return {
     agents,
     sort: options.sort,
+    includeSubdirectories: options.includeSubdirectories,
+    setIncludeSubdirectories,
     searchSort: options.searchSort,
     group: options.group,
     hideEmptySessions: options.hideEmptySessions,

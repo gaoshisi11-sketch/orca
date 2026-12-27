@@ -25,8 +25,7 @@ import { sessionModelLabel } from '../../../../../../shared/ai-vault/session-dis
 import { agentLabel } from '../../../../../../shared/ai-vault/session-display/ai-vault-session-filters'
 import {
   aiVaultWorktreeStatusLabel,
-  shouldShowAiVaultWorktreeStatusBadge,
-  shouldShowAiVaultSessionWorktreeLine
+  shouldShowAiVaultWorktreeStatusBadge
 } from '@/lib/agent-session/resume/history/ai-vault-session-worktree-affordances'
 import type { AiVaultSessionWorktreeInfo } from '../../../../../../shared/ai-vault/session-display/ai-vault-session-worktree'
 
@@ -131,7 +130,7 @@ export function SessionMetadata({
           </>
         ) : null}
       </div>
-      {shouldShowAiVaultSessionWorktreeLine(worktreeInfo, { vaultScope }) ? (
+      {worktreeInfo ? (
         <div className="col-span-2 min-w-0">
           <SessionWorktreeLine worktreeInfo={worktreeInfo} vaultScope={vaultScope} />
         </div>

@@ -14539,6 +14539,8 @@
             "resumeInNewCliTooltipChat": "Este chat mantém a própria sessão e o trabalho em andamento."
           },
           "AiVaultPanelControls": {
+            "currentWorkspaceOnly": "Espaço de trabalho atual",
+            "includeSubdirectories": "Incluir subdiretórios",
             "scanningSessions": "Escaneando sessões",
             "scopeAriaLabel": "Escopo do Histórico de Sessões: {{value0}}",
             "currentWorkspaceLower": "espaço de trabalho atual",

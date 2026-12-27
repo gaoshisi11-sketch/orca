@@ -18997,6 +18997,8 @@
             "transcriptsSkippedCount_many": "Пропущено {{count}} историй"
           },
           "AiVaultPanelControls": {
+            "currentWorkspaceOnly": "Текущая рабочая область",
+            "includeSubdirectories": "Включить подкаталоги",
             "scanningSessions": "Сканирование сессий",
             "scopeAriaLabel": "Область истории сессий: {{value0}}",
             "currentWorkspaceLower": "текущее рабочее пространство",
