@@ -1,10 +1,14 @@
 """Run with python3 -B scripts/test_workflow.py on macOS. No live apps or network."""
+import argparse
 import json
 import os
 from pathlib import Path
 import plistlib
+import shutil
+import signal
 import subprocess
 import tempfile
+import time
 import unittest
 from unittest.mock import patch
 
@@ -282,6 +286,200 @@ class TestRelease(unittest.TestCase):
         self.assertEqual(self.flow.state['phase'], 'installed')
         self.assertEqual(git('log', '-1', '--format=%P'), f'{local_head} {upstream_head}')
         self.assertEqual(release.remote_head('mine'), git('rev-parse', 'HEAD'))
+
+    def test_process_classification_and_zombie_filtering(self):
+        fake_ps = '\n'.join([
+            f'  101 S    {self.installed}/Contents/MacOS/Orca',
+            f'  102 S    {self.installed}/Contents/Resources/bin/orca-terminal-host',
+            f'  103 S    {self.installed}/Contents/Frameworks/Electron Framework.framework/Helpers/chrome_crashpad_handler',
+            f'  104 Z+   {self.installed}/Contents/Frameworks/Orca Helper.app/Contents/MacOS/Orca Helper',
+            f'  105 S    {self.installed}.bak/Contents/MacOS/Orca',
+        ]) + '\n'
+        with patch.object(bundles.subprocess, 'check_output', return_value=fake_ps):
+            self.assertEqual(bundles.main_processes(self.installed), [101])
+            self.assertEqual(bundles.background_processes(self.installed), [102, 103])
+            self.assertEqual(bundles.processes(self.installed), [101, 102, 103])
+
+    def test_stop_background_respects_running_main_and_escalates(self):
+        candidate = self.flow.app()
+        # Main GUI running on candidate must prevent killing lingering daemon on installed app.
+        rows = {
+            self.installed: [(201, f'{self.installed}/Contents/Resources/bin/orca-terminal-host')],
+            candidate: [(301, f'{candidate}/Contents/MacOS/Orca')],
+        }
+        sent = []
+
+        def fake_rows(app_path):
+            return list(rows.get(app_path, []))
+
+        def fake_kill(pid, sig):
+            sent.append((pid, sig))
+            if pid == 201 and sig == signal.SIGTERM:
+                rows[self.installed] = [(p, c) for p, c in rows[self.installed] if p != 201]
+            elif pid == 202 and sig == signal.SIGKILL:
+                rows[self.installed] = [(p, c) for p, c in rows[self.installed] if p != 202]
+
+        with patch.object(bundles, '_process_rows', side_effect=fake_rows), \
+                patch.object(bundles.os, 'kill', side_effect=fake_kill):
+            self.assertFalse(bundles.stop_background([self.installed, candidate], grace=0.02, poll=0.01))
+            self.assertEqual(sent, [])
+
+            # Once main GUI exits, SIGTERM stops normal daemon (201) and SIGKILL stops stubborn daemon (202).
+            rows[candidate] = []
+            rows[self.installed].append((202, f'{self.installed}/Contents/Frameworks/Electron Framework.framework/Helpers/chrome_crashpad_handler'))
+            self.assertTrue(
+                bundles.stop_background(
+                    [self.installed, candidate],
+                    grace=0.02,
+                    term_timeout=0.05,
+                    kill_timeout=0.05,
+                    poll=0.01,
+                )
+            )
+            self.assertEqual(sent, [(201, signal.SIGTERM), (202, signal.SIGTERM), (202, signal.SIGKILL)])
+
+    def test_on_quit_waits_for_main_then_stops_lingering_daemons(self):
+        candidate = self.flow.app()
+        rows = {
+            self.installed: [(401, f'{self.installed}/Contents/Resources/bin/orca-terminal-host')],
+            candidate: [
+                (501, f'{candidate}/Contents/MacOS/Orca'),
+                (502, f'{candidate}/Contents/Frameworks/Orca Helper.app/Contents/MacOS/Orca Helper'),
+            ],
+        }
+        sent = []
+        polls = {'count': 0}
+
+        def fake_rows(app_path):
+            return list(rows.get(app_path, []))
+
+        def fake_kill(pid, sig):
+            sent.append((pid, sig))
+            for key in list(rows):
+                rows[key] = [(p, c) for p, c in rows[key] if p != pid]
+
+        real_sleep = time.sleep
+        real_stop = bundles.stop_background
+
+        def fake_sleep(seconds):
+            if seconds >= 1:
+                polls['count'] += 1
+                if polls['count'] == 2:
+                    # Simulate user pressing Cmd+Q: main GUI exits, background daemons linger.
+                    rows[candidate] = [(p, c) for p, c in rows[candidate] if p != 501]
+            else:
+                real_sleep(seconds)
+
+        with patch.object(bundles, '_process_rows', side_effect=fake_rows), \
+                patch.object(bundles.os, 'kill', side_effect=fake_kill), \
+                patch.object(upgrade, 'submit'):
+            self.reload().approve(self.token)
+            self.assertEqual(self.reload().state['phase'], 'waiting_exit')
+            self.assertEqual(sent, [])
+
+        with patch.object(bundles, '_process_rows', side_effect=fake_rows), \
+                patch.object(bundles.os, 'kill', side_effect=fake_kill), \
+                patch.object(
+                    bundles,
+                    'stop_background',
+                    lambda apps: real_stop(apps, grace=0.02, term_timeout=0.05, kill_timeout=0.05, poll=0.01),
+                ), \
+                patch.object(upgrade.time, 'sleep', side_effect=fake_sleep):
+            self.reload().dispatch(argparse.Namespace(command='_on_quit', id=self.token))
+
+        self.assertEqual(self.reload().state['phase'], 'installed')
+        self.assertEqual(sent, [(401, signal.SIGTERM), (502, signal.SIGTERM)])
+        self.assertEqual(bundles.identity(self.installed), self.flow.state['digest'])
+        self.assertFalse(candidate.exists())
+
+    def test_discard_stops_lingering_candidate_daemon_but_protects_running_main(self):
+        candidate = self.flow.app()
+        rows = {
+            candidate: [
+                (601, f'{candidate}/Contents/MacOS/Orca'),
+                (602, f'{candidate}/Contents/Frameworks/Orca Helper.app/Contents/MacOS/Orca Helper'),
+            ]
+        }
+        sent = []
+
+        def fake_rows(app_path):
+            return list(rows.get(app_path, []))
+
+        def fake_kill(pid, sig):
+            sent.append((pid, sig))
+            rows[candidate] = [(p, c) for p, c in rows[candidate] if p != pid]
+
+        real_stop = bundles.stop_background
+        with patch.object(bundles, '_process_rows', side_effect=fake_rows), \
+                patch.object(bundles.os, 'kill', side_effect=fake_kill), \
+                patch.object(
+                    bundles,
+                    'stop_background',
+                    lambda apps: real_stop(apps, grace=0.02, term_timeout=0.05, kill_timeout=0.05, poll=0.01),
+                ):
+            # Main GUI still running -> refuse to delete candidate and send no signals.
+            with self.assertRaises(ValueError):
+                self.reload().discard(cancel=True)
+            self.assertEqual(sent, [])
+            self.assertTrue(candidate.exists())
+
+            # Main GUI exits, lingering daemon stays -> discard stops daemon and deletes candidate.
+            rows[candidate] = [(602, f'{candidate}/Contents/Frameworks/Orca Helper.app/Contents/MacOS/Orca Helper')]
+            self.reload().discard(cancel=True)
+            self.assertEqual(sent, [(602, signal.SIGTERM)])
+            self.assertFalse(candidate.exists())
+            self.assertEqual(self.reload().state['phase'], 'cancelled')
+
+    def test_real_lingering_daemons_terminated_and_installed(self):
+        if shutil.which('cc') is None:
+            self.skipTest('cc unavailable for live subprocess test')
+        # Add real Mach-O helper binaries (one normal, one ignoring SIGTERM) to installed app.
+        helper_dir = self.installed / 'Contents/Resources/bin'
+        helper_dir.mkdir(parents=True, exist_ok=True)
+        normal_bin = helper_dir / 'orca-terminal-host'
+        stubborn_bin = helper_dir / 'chrome_crashpad_handler'
+        subprocess.run(
+            ['cc', '-x', 'c', '-', '-o', str(normal_bin)],
+            input='#include <unistd.h>\nint main(){pause();return 0;}\n',
+            text=True,
+            check=True,
+        )
+        subprocess.run(
+            ['cc', '-x', 'c', '-', '-o', str(stubborn_bin)],
+            input='#include <signal.h>\n#include <unistd.h>\nint main(){signal(SIGTERM,SIG_IGN);while(1)pause();}\n',
+            text=True,
+            check=True,
+        )
+        # Re-prepare so state['previous'] reflects the updated installed bundle hash.
+        self.reload().prepare(['example.txt'], [])
+        live_token = self.flow.state['id']
+        p_normal = subprocess.Popen([str(normal_bin)])
+        p_stubborn = subprocess.Popen([str(stubborn_bin)])
+        self.addCleanup(lambda: (p_normal.kill() if p_normal.poll() is None else None, p_normal.wait()))
+        self.addCleanup(lambda: (p_stubborn.kill() if p_stubborn.poll() is None else None, p_stubborn.wait()))
+        deadline = time.monotonic() + 3.0
+        while time.monotonic() < deadline:
+            found = set(bundles.background_processes(self.installed))
+            if {p_normal.pid, p_stubborn.pid}.issubset(found):
+                break
+            time.sleep(0.05)
+        self.assertEqual(bundles.main_processes(self.installed), [])
+        self.assertTrue({p_normal.pid, p_stubborn.pid}.issubset(set(bundles.background_processes(self.installed))))
+
+        real_stop = bundles.stop_background
+        with patch.object(
+            bundles,
+            'stop_background',
+            lambda apps: real_stop(apps, grace=0.1, term_timeout=0.4, kill_timeout=1.0, poll=0.05),
+        ):
+            self.reload().approve(live_token)
+
+        self.assertEqual(self.reload().state['phase'], 'installed')
+        self.assertIsNotNone(p_normal.wait(timeout=2))
+        self.assertIsNotNone(p_stubborn.wait(timeout=2))
+        self.assertEqual(bundles.processes(self.installed), [])
+        self.assertEqual(bundles.identity(self.installed), self.flow.state['digest'])
+        self.assertFalse(self.flow.app().exists())
 
 
 if __name__ == '__main__':

@@ -185,11 +185,15 @@ class Workflow:
             require(bundles.identity(self.app()) == self.state['digest'], '验收包已变化')
             release.publish(self.state, self.save)
         require(self.state['phase'] in ('pushed', 'waiting_exit'), '未验收或尚未完成推送')
-        if bundles.processes(bundles.APP) or bundles.processes(self.app()):
-            require(not worker, '检测到应用再次启动，请稍后恢复')
-            self.save('waiting_exit')
-            submit(self.root, self.folder, self.state['id'])
-            return
+        targets = (bundles.APP, self.app())
+        if any(bundles.processes(app) for app in targets):
+            if not any(bundles.main_processes(app) for app in targets):
+                bundles.stop_background(targets)
+            if any(bundles.processes(app) for app in targets):
+                require(not worker, '检测到应用再次启动，请稍后恢复')
+                self.save('waiting_exit')
+                submit(self.root, self.folder, self.state['id'])
+                return
         bundles.install(self.root, self.app(), self.state)
         self.save('installed', installed=str(bundles.APP))
 
@@ -210,8 +214,12 @@ class Workflow:
         if args.command == '_on_quit':
             time.sleep(1)
             while self.load() == 'waiting_exit' and self.state['id'] == args.id:
-                if not bundles.processes(bundles.APP) and not bundles.processes(self.app()):
+                targets = (bundles.APP, self.app())
+                if not any(bundles.processes(app) for app in targets):
                     break
+                if not any(bundles.main_processes(app) for app in targets):
+                    if bundles.stop_background(targets) and not any(bundles.processes(app) for app in targets):
+                        break
                 time.sleep(3)
         with (self.folder/'lock').open('a') as lock:
             flags = 0 if args.command.startswith('_') else fcntl.LOCK_NB

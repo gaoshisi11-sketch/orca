@@ -4,8 +4,11 @@ import hashlib
 import os
 import plistlib
 import shutil
+import signal
 import stat
 import subprocess
+import sys
+import time
 from pathlib import Path
 
 APP = Path('/Applications/Orca.app')
@@ -17,10 +20,102 @@ def require(condition, message):
         raise ValueError(message)
 
 
+def _process_rows(app):
+    prefix = str(app) + '/'
+    listing = subprocess.check_output(['/bin/ps', '-axo', 'pid=,stat=,comm='], text=True, errors='replace')
+    rows = []
+    for line in listing.splitlines():
+        parts = line.split(None, 2)
+        if len(parts) == 3 and 'Z' not in parts[1] and parts[2].startswith(prefix):
+            rows.append((int(parts[0]), parts[2]))
+    return rows
+
+
 def processes(app):
-    listing = subprocess.check_output(['/bin/ps', '-axo', 'pid=,comm='], text=True, errors='replace')
-    rows = (line.split(None, 1) for line in listing.splitlines())
-    return [int(row[0]) for row in rows if len(row) == 2 and row[1].startswith(str(app) + '/')]
+    return [pid for pid, _ in _process_rows(app)]
+
+
+def main_processes(app):
+    main = str(app) + '/Contents/MacOS/Orca'
+    return [pid for pid, comm in _process_rows(app) if comm == main]
+
+
+def background_processes(app):
+    main = str(app) + '/Contents/MacOS/Orca'
+    return [pid for pid, comm in _process_rows(app) if comm != main]
+
+
+def _signal_pids(pids, sig):
+    for pid in pids:
+        try:
+            os.kill(pid, sig)
+        except (ProcessLookupError, PermissionError):
+            pass
+
+
+def _wait_until(predicate, timeout, poll):
+    deadline = time.monotonic() + timeout
+    while True:
+        done = predicate()
+        if done is not None:
+            return done
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            return None
+        time.sleep(min(poll, remaining))
+
+
+def stop_background(apps, grace=2.0, term_timeout=5.0, kill_timeout=3.0, poll=0.25):
+    targets = [apps] if isinstance(apps, (str, os.PathLike)) else list(apps)
+
+    def any_main():
+        return any(main_processes(app) for app in targets)
+
+    def remaining():
+        pids = []
+        for app in targets:
+            pids.extend(pid for pid in background_processes(app) if pid != os.getpid())
+        return sorted(set(pids))
+
+    def check():
+        if any_main():
+            return False
+        if not remaining():
+            return True
+        return None
+
+    status = check()
+    if status is not None:
+        return status
+
+    # Give Electron helpers a brief window to exit on their own after the main GUI closes.
+    status = _wait_until(check, grace, poll)
+    if status is not None:
+        return status
+
+    pids = remaining()
+    if any_main():
+        return False
+    if pids:
+        ts = time.strftime('%Y-%m-%d %H:%M:%S')
+        print(f'[{ts}] 主程序已退出，正在结束残留后台进程：{pids}', file=sys.stderr, flush=True)
+        _signal_pids(pids, signal.SIGTERM)
+        status = _wait_until(check, term_timeout, poll)
+        if status is not None:
+            return status
+
+    pids = remaining()
+    if any_main():
+        return False
+    if pids:
+        ts = time.strftime('%Y-%m-%d %H:%M:%S')
+        print(f'[{ts}] 残留后台进程未响应 SIGTERM，发送 SIGKILL：{pids}', file=sys.stderr, flush=True)
+        _signal_pids(pids, signal.SIGKILL)
+        status = _wait_until(check, kill_timeout, poll)
+        if status is not None:
+            return status
+
+    return not any_main() and not remaining()
 
 
 def identity(app):
@@ -80,6 +175,8 @@ def rename(a, b, flags):
 
 
 def remove_bundle(path, expected):
+    if processes(path) and not main_processes(path):
+        stop_background([path])
     require(identity(path) == expected and not processes(path), f'文件已变化或仍在使用 {path}')
     require(shutil.rmtree.avoids_symlink_attacks, '当前 Python 缺少安全目录删除支持')
     shutil.rmtree(path)

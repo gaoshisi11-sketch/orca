@@ -26,5 +26,5 @@ disable-model-invocation: true
 
 - editing 时核对需求和 Git 差异。queued / building 时先检查进程和日志，中断才重跑 prepare。failed 时修复失败原因。ready 时等验收。用户明确取消时用 cancel 撤掉候选包，保留源码。要继续同一取消任务，可直接重新 prepare。
 - approved / committed / pushed 时，先确认之前的发布授权仍适用，用 resume 继续。审批后修改过代码须重新构建验收。若本地已有提交，先核对提交树和远端，避免重复提交。如果提交钩子改变代码，核对本地唯一新增的提交，确认未推送且符合需求后重新 prepare 并等待验收。
-- waiting_exit 表示 GitHub 已核对成功。后台任务等待退出再安装，提醒用户正常退出候选版，稍等安装完成后从 /Applications 打开。重启或后台任务异常时检查进度目录的 install.log，再用 resume。安装时会原子交换同一磁盘上的应用，验证成功再清理旧包。仅在 installed 后报告安装完成。报告提交链接、实际安装和备份状态。保留聊天数据、官方备份、其他用户文件。
+- waiting_exit 表示 GitHub 已核对成功。后台任务等待退出再安装，提醒用户正常退出候选版，稍等安装完成后从 /Applications 打开。主程序（Contents/MacOS/Orca）退出后，脚本会自动优雅结束残留的后台守护进程（如 orca-terminal-host、daemon、crashpad）再执行替换，重新 prepare 清理旧候选包时同理；主程序仍在运行时绝不强杀。重启或后台任务异常时检查进度目录的 install.log，再用 resume。安装时会原子交换同一磁盘上的应用，验证成功再清理旧包。仅在 installed 后报告安装完成。报告提交链接、实际安装和备份状态。保留聊天数据、官方备份、其他用户文件。
 - 回滚时用 `git log --oneline` 和 `git show` 确认目标，明确要撤销的定制功能。用 begin 开新迭代，对选定的功能提交按新到旧执行 `git revert --no-commit <提交>`，再走同一验证发布流程。保留后续无关功能和 Git 历史，遇到冲突先处理，禁止硬重置。
