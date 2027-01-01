@@ -1,0 +1,33 @@
+{
+  "manifestVersion": 2,
+  "id": "orca-eye-care-themes",
+  "publisher": "stablyai",
+  "name": "Eye Care & Colorful Themes",
+  "version": "1.0.0",
+  "execution": "data",
+  "description": "Bundled eye-friendly and colorful dark themes for Orca (Everforest Sage, Brutal Dark Yellow Colorful, Brutal Dark Yellow Clean).",
+  "license": "MIT",
+  "engines": {
+    "orca": ">=1.4.246"
+  },
+  "contributes": {
+    "themes": [
+      {
+        "id": "everforest-sage",
+        "title": "Everforest Sage · 森林苔藓",
+        "path": "themes/everforest-sage.json"
+      },
+      {
+        "id": "brutal-dark-yellow-colorful",
+        "title": "Brutal Dark Yellow · Colorful",
+        "path": "themes/brutal-dark-yellow-colorful.json"
+      },
+      {
+        "id": "brutal-dark-yellow-clean",
+        "title": "Brutal Dark Yellow · Clean",
+        "path": "themes/brutal-dark-yellow-clean.json"
+      }
+    ]
+  },
+  "capabilities": []
+}
