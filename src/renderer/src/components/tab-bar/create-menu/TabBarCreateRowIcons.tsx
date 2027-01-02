@@ -1,7 +1,10 @@
 import React from 'react'
 import { cn } from '@/lib/class-names'
 import { ShortcutKeyCombo } from '@/components/ui/ShortcutKeyCombo'
-import { formatShortcutKeyComboDetails } from '@/lib/keyboard/useShortcutLabel'
+import {
+  formatShortcutKeyComboDetails,
+  formatShortcutKeyComboDetailsForDefinition
+} from '@/lib/keyboard/useShortcutLabel'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { TabStripScrollIndicator } from '../strip/TabStripScrollIndicator'
@@ -60,9 +63,11 @@ export function TabBarCreateRowIcons({
       >
         {items.map((item, index) => {
           const highlighted = index === highlightedIndex
-          const [shortcut] = item.actionId
-            ? formatShortcutKeyComboDetails(item.actionId, keybindings)
-            : []
+          const [shortcut] = item.shortcutDefinition
+            ? formatShortcutKeyComboDetailsForDefinition(item.shortcutDefinition, keybindings)
+            : item.actionId
+              ? formatShortcutKeyComboDetails(item.actionId, keybindings)
+              : []
           return (
             <Tooltip key={item.id} open={index === tooltipIndex}>
               <TooltipTrigger asChild>

@@ -5,7 +5,10 @@ import { useTranslate } from '@/i18n/use-translate'
 import { useAppStore } from '@/store/index'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { cn } from '@/lib/class-names'
-import { formatOptionalPrimaryShortcutLabel } from '@/lib/keyboard/useShortcutLabel'
+import {
+  formatOptionalPrimaryShortcutLabel,
+  formatOptionalPrimaryShortcutLabelForDefinition
+} from '@/lib/keyboard/useShortcutLabel'
 import {
   DropdownMenuItem,
   DropdownMenuShortcut,
@@ -95,9 +98,11 @@ export function TabBarCreateRow({
     return (
       <>
         {visible.map((item) => {
-          const shortcut = item.actionId
-            ? formatOptionalPrimaryShortcutLabel(item.actionId, keybindings)
-            : null
+          const shortcut = item.shortcutDefinition
+            ? formatOptionalPrimaryShortcutLabelForDefinition(item.shortcutDefinition, keybindings)
+            : item.actionId
+              ? formatOptionalPrimaryShortcutLabel(item.actionId, keybindings)
+              : null
           return (
             <DropdownMenuItem key={item.id} onSelect={() => item.run()} variant="create">
               <span className="flex text-muted-foreground">{item.icon}</span>

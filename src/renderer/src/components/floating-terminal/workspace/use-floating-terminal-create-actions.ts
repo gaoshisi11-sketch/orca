@@ -2,6 +2,7 @@ import { toast } from 'sonner'
 import { translate } from '@/i18n/i18n'
 import { extractIpcErrorMessage } from '@/runtime/errors/ipc-error'
 import { useAppStore } from '@/store/index'
+import type { ActivePluginNewFile } from '@/store/plugins/file-creation/plugin-new-files'
 import { openNewTerminalTabInWorkspace } from '@/store/terminals/tabs/creation/terminal-active-workspace-creation'
 import { FLOATING_TERMINAL_WORKTREE_ID } from '../../../../../shared/workspace/identity/floating-workspace-id'
 import { errorMessage } from '../../../../../shared/errors/error-message'
@@ -32,6 +33,14 @@ export const floatingTerminalCreateActions = {
     void useAppStore
       .getState()
       .openNewMarkdownInActiveWorkspace(focusedFloatingGroupId() ?? FLOATING_TERMINAL_WORKTREE_ID)
+  },
+  createFloatingPluginFileTab: (newFile: ActivePluginNewFile): void => {
+    void useAppStore
+      .getState()
+      .openNewPluginFileInActiveWorkspace(
+        newFile,
+        focusedFloatingGroupId() ?? FLOATING_TERMINAL_WORKTREE_ID
+      )
   },
   openFloatingMarkdownTab: (groupId?: string): void => {
     void (async () => {

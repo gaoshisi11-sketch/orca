@@ -4,6 +4,9 @@ import { keybindingMatchesAction } from '../../../../../shared/keybindings/match
 import type { KeybindingActionId } from '../../../../../shared/keybindings/types'
 import { matchesRecentTabSwitcherChord } from '../../../../../shared/keybindings/window-shortcut-policy'
 import { useAppStore } from '../../../store/index'
+import { usePluginPanelsStore } from '@/store/plugins/catalog/plugin-contribution-catalog'
+import { collectActivePluginNewFiles } from '@/store/plugins/file-creation/plugin-new-files'
+import { findPluginNewFileForKeybinding } from '@/lib/plugins/file-creation/plugin-new-file-keybindings'
 import {
   handleEmptyFloatingWorkspacePanelCloseShortcut,
   isFloatingWorkspaceKeyTarget
@@ -180,6 +183,24 @@ export function handleTerminalWorkspaceKeyDown(
     }
     void handleNewFile()
     return
+  }
+  if (!event.repeat && window.api?.plugins?.readNewFileTemplate) {
+    const matchedPluginNewFile = findPluginNewFileForKeybinding(
+      collectActivePluginNewFiles(usePluginPanelsStore.getState().plugins),
+      event,
+      shortcutPlatform,
+      keybindings,
+      { context, terminalShortcutPolicy }
+    )
+    if (matchedPluginNewFile && !(modalCoversWorkspace ??= isModalBackdropShown())) {
+      event.preventDefault()
+      if (floatingWorkspaceFocused) {
+        floatingTerminalCreateActions.createFloatingPluginFileTab(matchedPluginNewFile)
+        return
+      }
+      void useAppStore.getState().openNewPluginFileInActiveWorkspace(matchedPluginNewFile)
+      return
+    }
   }
   const previewOwnsClose = isAgentTerminalPreviewTarget(event.target)
   if (

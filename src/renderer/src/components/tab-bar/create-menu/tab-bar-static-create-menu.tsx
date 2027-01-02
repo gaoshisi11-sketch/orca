@@ -13,6 +13,10 @@ import { NewTabMenuTipSlot } from '../menu-fit/NewTabMenuTipSlot'
 import { ShellIcon } from '../../terminal/shells/ShellIcon'
 import { useAppStore } from '@/store/index'
 import { usePluginNewFiles } from '@/store/plugins/file-creation/plugin-new-files'
+import {
+  pluginNewFileKeybindingActionId,
+  pluginNewFileKeybindingDefinition
+} from '@/lib/plugins/file-creation/plugin-new-file-keybindings'
 import { PluginContributionIcon } from '../../plugins/PluginContributionIcon'
 import type { WindowsShellMenuEntry } from './tab-bar-windows-shell-options'
 import { isMacOs } from '../model/use-tab-bar-runtime-model'
@@ -146,6 +150,8 @@ export function TabBarStaticCreateMenu({
                 className={ICON_CLASS}
               />
             ),
+            actionId: pluginNewFileKeybindingActionId(newFile.pluginKey, newFile.id),
+            shortcutDefinition: pluginNewFileKeybindingDefinition(newFile),
             run: () => {
               void useAppStore.getState().openNewPluginFileInActiveWorkspace(newFile, groupId)
             }

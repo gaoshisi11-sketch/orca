@@ -16,6 +16,9 @@ import { requestTerminalTabRename } from '@/lib/workspace/tabs/terminal-tab-rena
 import { resolveTerminalAgentTabShortcut } from '@/components/terminal/keyboard-shortcuts/terminal-agent-tab-shortcut'
 import { launchFloatingWorkspaceAgentShortcut } from '@/components/terminal/keyboard-shortcuts/agent-tab-shortcut-launch'
 import { useAppStore } from '@/store/index'
+import { usePluginPanelsStore } from '@/store/plugins/catalog/plugin-contribution-catalog'
+import { collectActivePluginNewFiles } from '@/store/plugins/file-creation/plugin-new-files'
+import { findPluginNewFileForKeybinding } from '@/lib/plugins/file-creation/plugin-new-file-keybindings'
 import { FLOATING_TERMINAL_WORKTREE_ID } from '../../../../../shared/workspace/identity/floating-workspace-id'
 import { keybindingMatchesAction } from '../../../../../shared/keybindings/matching'
 import type {
@@ -93,6 +96,21 @@ export function useFloatingTerminalPanelShortcuts({
       if (agentShortcut.actionId) {
         return { kind: 'agent', shortcut: agentShortcut }
       }
+      if (
+        isFloatingWorkspacePanelShortcutTarget(input.target, panelRef.current) &&
+        window.api?.plugins?.readNewFileTemplate
+      ) {
+        const pluginNewFile = findPluginNewFileForKeybinding(
+          collectActivePluginNewFiles(usePluginPanelsStore.getState().plugins),
+          input,
+          platform,
+          state.keybindings,
+          matchOptions
+        )
+        if (pluginNewFile) {
+          return { kind: 'create-plugin-file', newFile: pluginNewFile }
+        }
+      }
       const panelShortcut = matchFloatingWorkspacePanelShortcut(
         input,
         platform,
@@ -108,7 +126,7 @@ export function useFloatingTerminalPanelShortcuts({
         ? { kind: 'index', index: panelShortcut.index }
         : { kind: 'chrome', action: panelShortcut.action }
     },
-    [activeTabContentType]
+    [activeTabContentType, panelRef]
   )
 
   const applyFloatingPanelShortcut = useCallback(
@@ -133,6 +151,11 @@ export function useFloatingTerminalPanelShortcuts({
         } else {
           floatingTerminalCreateActions.openFloatingMarkdownTab()
         }
+        return 'handled'
+      }
+      if (resolution.kind === 'create-plugin-file') {
+        consume()
+        floatingTerminalCreateActions.createFloatingPluginFileTab(resolution.newFile)
         return 'handled'
       }
       if (resolution.kind === 'close') {

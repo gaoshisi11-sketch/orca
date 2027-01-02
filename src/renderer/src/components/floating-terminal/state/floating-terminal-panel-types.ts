@@ -4,6 +4,7 @@ import type {
   PhysicalModifierToken
 } from '../../../../../shared/keybindings/types'
 import type { TerminalAgentTabShortcut } from '@/components/terminal/keyboard-shortcuts/terminal-agent-tab-shortcut'
+import type { ActivePluginNewFile } from '@/store/plugins/file-creation/plugin-new-files'
 
 export type FloatingWorkspaceTourInteractionSnapshot = {
   wasPreviouslyInteracted?: boolean
@@ -27,6 +28,7 @@ export type FloatingShortcutOutcome = 'handled' | 'deferred' | 'unmatched'
 
 export type FloatingPanelShortcutResolution =
   | { kind: 'create'; action: Exclude<FloatingWorkspacePanelOwnedAction, 'tab.close'> }
+  | { kind: 'create-plugin-file'; newFile: ActivePluginNewFile }
   | { kind: 'close'; focusedFloatingTerminal: boolean }
   | { kind: 'agent'; shortcut: TerminalAgentTabShortcut }
   | { kind: 'index'; index: number }

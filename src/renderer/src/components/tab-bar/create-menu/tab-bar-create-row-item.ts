@@ -1,5 +1,8 @@
 import type React from 'react'
-import type { KeybindingActionId } from '../../../../../shared/keybindings/types'
+import type {
+  KeybindingActionId,
+  KeybindingDefinition
+} from '../../../../../shared/keybindings/types'
 import type { NewTabMenuArrangeable } from '../../../../../shared/new-tab-menu/new-tab-menu-layout'
 
 // Ids persisted in newTabMenuLayout; renaming one loses users' saved placement.
@@ -15,6 +18,8 @@ export type TabBarCreateRowItem = NewTabMenuArrangeable & {
   icon: React.ReactNode
   /** The shortcut that runs this item outside the menu, editable from the customizer. */
   actionId?: KeybindingActionId
+  /** Dynamic definition for plugin actions not in the static keybinding registry. */
+  shortcutDefinition?: KeybindingDefinition
   run: () => void
   /** Set when the feature behind this item is turned off; showing the item turns it back on. */
   enable?: () => Promise<void>

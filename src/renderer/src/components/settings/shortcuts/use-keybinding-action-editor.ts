@@ -27,6 +27,7 @@ import { isWorkspaceBoardAvailable } from '../../../../../shared/settings/worksp
 import { useMountedRef } from '@/hooks/useMountedRef'
 import { useTranslate } from '@/i18n/use-translate'
 import { useEditableRunnablePluginCommands } from '@/lib/plugins/commands/plugin-command-board-alias'
+import { usePluginNewFiles } from '@/store/plugins/file-creation/plugin-new-files'
 import { EMPTY_DISABLED_TUI_AGENTS } from './shortcut-groups'
 import { buildShortcutDefinitionCatalog } from './shortcut-definition-catalog'
 import { useMacCapturedDigitChords } from './use-mac-captured-digit-chords'
@@ -66,6 +67,7 @@ export function useKeybindingActionEditor() {
   const setKeybindingOverride = appStoreActions.setKeybindingOverride
   const resetKeybindingOverride = appStoreActions.resetKeybindingOverride
   const pluginCommands = useEditableRunnablePluginCommands()
+  const pluginNewFiles = usePluginNewFiles()
   const mountedRef = useMountedRef()
   const [errors, setErrors] = useState<KeybindingActionErrors>({})
   const macCapturedDigitChords = useMacCapturedDigitChords({ enabled: isMac })
@@ -80,6 +82,7 @@ export function useKeybindingActionEditor() {
         {
           disabledTuiAgents,
           pluginCommands,
+          pluginNewFiles,
           keybindings,
           platform,
           macCapturedDigitChords,
@@ -98,6 +101,7 @@ export function useKeybindingActionEditor() {
       missionControlConflictMessage,
       platform,
       pluginCommands,
+      pluginNewFiles,
       t
     ]
   )

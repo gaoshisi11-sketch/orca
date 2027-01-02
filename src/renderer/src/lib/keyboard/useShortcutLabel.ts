@@ -1,8 +1,15 @@
 import { useAppStateValue } from '@/store/retained-views/app-state-view'
 import { formatKeybinding, formatKeybindingList } from '../../../../shared/keybindings/formatting'
-import { getEffectiveKeybindingsForAction } from '../../../../shared/keybindings/effective'
+import {
+  getEffectiveKeybindingsForAction,
+  getEffectiveKeybindingsForDefinition
+} from '../../../../shared/keybindings/effective'
 import { isDoubleTapBinding } from '../../../../shared/keybindings/normalization'
-import type { KeybindingActionId, KeybindingOverrides } from '../../../../shared/keybindings/types'
+import type {
+  KeybindingActionId,
+  KeybindingDefinition,
+  KeybindingOverrides
+} from '../../../../shared/keybindings/types'
 import { getShortcutPlatform } from './shortcut-platform'
 import { localizeUnassignedDisplay } from '@/i18n/unassigned-label'
 
@@ -103,6 +110,15 @@ export function formatOptionalPrimaryShortcutLabel(
   })
 }
 
+export function formatOptionalPrimaryShortcutLabelForDefinition(
+  definition: KeybindingDefinition,
+  overrides?: KeybindingOverrides
+): string | null {
+  const platform = getShortcutPlatform()
+  const [binding] = getEffectiveKeybindingsForDefinition(definition, platform, overrides)
+  return binding ? formatKeybindingList([binding], platform) : null
+}
+
 export function useOptionalShortcutLabel(actionId: KeybindingActionId): string | null {
   const keybindings = useAppStateValue((state) => state.keybindings)
   return formatOptionalShortcutLabel(actionId, keybindings)
@@ -120,6 +136,17 @@ export function formatShortcutKeyComboDetails(
       doubleTap: isDoubleTapBinding(binding)
     }))
   )
+}
+
+export function formatShortcutKeyComboDetailsForDefinition(
+  definition: KeybindingDefinition,
+  overrides?: KeybindingOverrides
+): ShortcutKeyComboDetails[] {
+  const platform = getShortcutPlatform()
+  return getEffectiveKeybindingsForDefinition(definition, platform, overrides).map((binding) => ({
+    keys: formatKeybinding(binding, platform),
+    doubleTap: isDoubleTapBinding(binding)
+  }))
 }
 
 export function useShortcutKeyComboDetails(

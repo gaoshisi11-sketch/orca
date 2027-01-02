@@ -13,7 +13,9 @@ import {
 } from '../../../../../shared/keybindings/macos-symbolic-hotkeys'
 import type { TuiAgent } from '../../../../../shared/agent-launch/catalog/tui-agent'
 import type { ActivePluginCommand } from '@/store/plugins/catalog/plugin-contribution-catalog'
+import type { ActivePluginNewFile } from '@/store/plugins/file-creation/plugin-new-files'
 import { buildPluginCommandKeybindingDefinitions } from '@/lib/plugins/commands/plugin-command-keybindings'
+import { buildPluginNewFileKeybindingDefinitions } from '@/lib/plugins/file-creation/plugin-new-file-keybindings'
 import { isPluginCommandInactiveFloatingWorkspaceAlias } from '@/lib/plugins/commands/plugin-command-floating-workspace'
 import { isPluginCommandUnavailableBoardAlias } from '@/lib/plugins/commands/plugin-command-board-alias'
 import { translate } from '@/i18n/i18n'
@@ -34,6 +36,7 @@ export function buildShortcutDefinitionCatalog(
   options: {
     disabledTuiAgents: readonly TuiAgent[]
     pluginCommands: readonly ActivePluginCommand[]
+    pluginNewFiles?: readonly ActivePluginNewFile[]
     keybindings: KeybindingOverrides
     platform: NodeJS.Platform
     macCapturedDigitChords?: readonly MacCapturedDigitChord[]
@@ -45,17 +48,20 @@ export function buildShortcutDefinitionCatalog(
   t: Translate = translate
 ): ShortcutDefinitionCatalog {
   // An inert floating alias never fires, so it gets no row and cannot block a chord here.
-  const pluginDefinitions = buildPluginCommandKeybindingDefinitions(
-    options.pluginCommands.filter(
-      (command) =>
-        !isPluginCommandInactiveFloatingWorkspaceAlias(
-          command,
-          options.floatingWorkspaceShortcutsActive
-        ) &&
-        // Likewise a board alias in a profile without the board.
-        !isPluginCommandUnavailableBoardAlias(command, options.workspaceBoardAvailable !== false)
-    )
-  )
+  const pluginDefinitions = [
+    ...buildPluginCommandKeybindingDefinitions(
+      options.pluginCommands.filter(
+        (command) =>
+          !isPluginCommandInactiveFloatingWorkspaceAlias(
+            command,
+            options.floatingWorkspaceShortcutsActive
+          ) &&
+          // Likewise a board alias in a profile without the board.
+          !isPluginCommandUnavailableBoardAlias(command, options.workspaceBoardAvailable !== false)
+      )
+    ),
+    ...buildPluginNewFileKeybindingDefinitions(options.pluginNewFiles ?? [])
+  ]
   const inactiveActionIds: KeybindingActionId[] = [
     ...inactiveFloatingWorkspaceActionIds(options.floatingWorkspaceShortcutsActive),
     ...hiddenKeybindingActionIds({
